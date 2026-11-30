@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lightroom Classic – Catalog Archive Prototype</title>
+<style>
+:root{
+  --title:#ececec; --black:#0c0c0c; --panel:#2b2b2b; --panel2:#232323; --inset:#1c1c1c;
+  --grid:#3b3b3b; --cell:#555; --cellH:#5f5f5f; --cellSel:#7c7c7c;
+  --txt:#c9c9c9; --txt2:#9a9a9a; --txt3:#6e6e6e; --line:#3c3c3c;
+  --accent:#5b9bd5; --good:#8cc98c; --warn:#e0b25b; --bad:#e07a6b;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;font-family:var(--font);color:var(--txt);overflow:hidden;user-select:none}
+button{font-family:inherit}
+.app{display:flex;flex-direction:column;height:100vh;min-width:1100px}
+
+/* mac title bar */
+.titlebar{height:30px;background:var(--title);display:flex;align-items:center;padding:0 12px;gap:8px;flex:none}
+.tl{width:12px;height:12px;border-radius:50%}
+.titlebar .t{margin-left:14px;font-size:13px;color:#333;font-weight:500;display:flex;align-items:center;gap:6px}
+.lrbadge{background:#001e36;color:#31a8ff;font-size:9px;font-weight:700;padding:1px 3px;border-radius:2px}
+
+/* identity plate + module picker */
+.topbar{height:70px;background:var(--black);display:flex;align-items:center;justify-content:space-between;padding:0 26px;flex:none;border-bottom:1px solid #000}
+.ident{display:flex;align-items:center;gap:10px}
+.lrclogo{width:38px;height:38px;border:2px solid #9a9a9a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#9a9a9a;font-size:15px}
+.ident .a{font-size:11px;color:#8a8a8a}.ident .b{font-size:20px;color:#a9a9a9;margin-top:-2px}
+.modules{display:flex;align-items:center;font-size:24px;color:#777;font-weight:300}
+.modules span{padding:0 12px;cursor:default}
+.modules span.on{color:#e6e6e6}
+.modules .sep{padding:0;color:#555}
+
+.main{flex:1;display:flex;min-height:0;background:#1a1a1a;padding:6px 6px 0}
+.side{width:300px;flex:none;display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.side.right{width:310px}
+.scroll{flex:1;overflow-y:auto;min-height:0}
+.scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:#444;border-radius:4px}
+.ph-head{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;font-size:16px;color:#bdbdbd;border-top:1px solid #1d1d1d;cursor:pointer}
+.ph-head .tri{font-size:11px;color:#999}
+.ph-head .new{font-size:9px;letter-spacing:.06em;background:var(--accent);color:#fff;padding:2px 5px;border-radius:3px;margin-left:8px;vertical-align:2px}
+.side.right .ph-head{justify-content:flex-end;gap:10px}
+.pbody{padding:4px 0 10px}
+
+/* navigator */
+.nav{height:150px;margin:0 12px 10px;background:var(--inset);display:flex;align-items:center;justify-content:center}
+.nav .ph{width:92%;height:88%;border:1px solid #888}
+
+/* catalog list */
+.crow{display:flex;justify-content:space-between;padding:3px 18px 3px 26px;font-size:12.5px;color:var(--txt2);cursor:pointer}
+.crow:hover{color:#ddd}.crow.sel{background:#4a4a4a;color:#eee}
+
+/* folders */
+.volume{margin:2px 10px 4px;background:#3a3a3a;padding:5px 10px;font-size:12px;display:flex;justify-content:space-between;color:#bbb}
+.volume .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#62b862;margin-right:6px}
+.frow{display:flex;align-items:center;height:30px;font-size:14px;color:#bdbdbd;cursor:pointer;padding-right:16px;position:relative}
+.frow:hover{background:#333}
+.frow.sel{background:#5a5a5a;color:#f0f0f0}
+.frow .arr{width:18px;text-align:center;font-size:10px;color:#aaa;flex:none}
+.frow .fic{width:22px;height:14px;flex:none;margin-right:8px;position:relative}
+.frow .fic svg{width:22px;height:16px;display:block}
+.frow .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow .ct{color:#9a9a9a;font-size:13px;font-variant-numeric:tabular-nums}
+.frow.arch .nm{color:#7f8a96;font-style:italic}
+.frow.arch .ct{color:#7f8a96;font-size:11.5px;letter-spacing:.02em}
+.frow.flash{animation:flash 1.4s ease}
+@keyframes flash{0%,40%{background:#3d5a78}100%{background:transparent}}
+
+.filterbox{margin:4px 12px 8px;background:#1f1f1f;border:1px solid #3a3a3a;border-radius:3px;padding:4px 8px;font-size:12px;color:#666}
+
+.botbtns{display:flex;gap:8px;padding:10px 12px;flex:none;border-top:1px solid #1d1d1d}
+.botbtns div{flex:1;background:#444;color:#ddd;text-align:center;padding:8px 0;font-size:15px;border-radius:2px;cursor:pointer}
+.botbtns div:hover{background:#4e4e4e}
+
+/* archives panel */
+.arec{margin:4px 12px;padding:8px 10px;background:#262626;border:1px solid #383838;border-radius:3px;font-size:12px}
+.arec .r1{display:flex;align-items:center;gap:8px;color:#d2d2d2;font-size:13px;cursor:pointer}
+.arec .r2{color:#888;margin:3px 0 6px 24px;line-height:1.4}
+.arec .acts{margin-left:24px;display:flex;gap:6px}
+.empty{color:#777;font-size:12px;padding:4px 18px 8px 26px;line-height:1.5}
+
+/* center */
+.center{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--grid);margin:0 6px}
+.lfilter{height:34px;background:#2f2f2f;display:flex;align-items:center;padding:0 14px;font-size:15px;color:#aaa;flex:none}
+.lfilter .tabs{margin-left:auto;display:flex;gap:22px;font-size:13px;color:#888}
+.lfilter .tabs span{cursor:pointer}.lfilter .tabs span.on{color:#eee}
+.lfilter .cf{margin-left:auto;font-size:12px;color:#999}
+.attrbar{height:38px;background:#3a3a3a;display:flex;align-items:center;justify-content:center;gap:16px;flex:none;border-bottom:1px solid #2a2a2a;color:#888;font-size:13px}
+.attrbar .stars{color:#ddd;letter-spacing:2px;font-size:17px}
+.sw{display:inline-block;width:12px;height:12px;border:1px solid #222;margin-right:2px}
+.textbar{display:none;height:38px;background:#3a3a3a;align-items:center;gap:10px;padding:0 16px;font-size:13px;color:#aaa;border-bottom:1px solid #2a2a2a}
+.textbar.on{display:flex}
+.textbar input{background:#222;border:1px solid #555;color:#eee;padding:5px 8px;width:260px;font-size:13px;border-radius:2px;outline:none}
+.textbar .dd{background:#2a2a2a;padding:4px 8px;border-radius:2px;color:#bbb}
+.banner{display:none;margin:10px 14px 0;padding:9px 12px;background:#2c3946;border:1px solid #42617f;color:#d5e3f0;font-size:13px;border-radius:3px;align-items:center;gap:10px;flex:none}
+.banner.on{display:flex}
+.gridwrap{flex:1;overflow-y:auto;min-height:0;position:relative}
+.gridwrap::-webkit-scrollbar{width:10px}.gridwrap::-webkit-scrollbar-thumb{background:#555}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cs,160px),1fr));gap:1px;background:#2f2f2f}
+.cell{background:var(--cell);aspect-ratio:1/1;position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.cell:hover{background:var(--cellH)}.cell.sel{background:var(--cellSel)}
+.cell .idx{position:absolute;top:2px;left:6px;font-size:calc(var(--cs,160px)*.26);font-weight:700;color:rgba(255,255,255,.07);line-height:1}
+.cell .ph{width:78%;height:56%;margin-top:-4%;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.cell .st{position:absolute;bottom:7%;left:9%;font-size:12px;letter-spacing:1px;color:#262626}
+.cell .bd{position:absolute;bottom:23%;right:12%;display:flex;gap:2px}
+.cell .bd i{width:11px;height:9px;border:1px solid #ddd;background:rgba(0,0,0,.4);display:block}
+.ph{position:relative;overflow:hidden;background:#444}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph.has{background:none!important;box-shadow:none!important;display:flex;align-items:center;justify-content:center;overflow:visible}
+.ph.has img{position:static;width:auto;height:auto;max-width:100%;max-height:100%;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.nav .ph.has{border:0}.nav .ph.has img{border:1px solid #aaa}
+
+.archstate{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:40px;color:#bbb}
+.archstate .big{width:84px;height:84px;border-radius:50%;background:#2e2e2e;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.archstate h2{font-weight:400;font-size:24px;margin:0 0 8px;color:#e6e6e6}
+.archstate p{margin:4px 0;font-size:14px;color:#a6a6a6;max-width:520px;line-height:1.5}
+.archstate .btns{display:flex;gap:10px;margin-top:22px}
+
+.toolbar{height:44px;background:#2b2b2b;display:flex;align-items:center;gap:18px;padding:0 14px;flex:none;font-size:14px;color:#aaa}
+.toolbar .ic{display:flex;gap:10px;color:#999}
+.toolbar .ic span{width:34px;height:24px;border:1px solid #666;border-radius:2px;display:inline-block}
+.toolbar .ic span.on{border-color:#ccc;background:#444}
+.toolbar .sort b{font-weight:400;color:#ddd;margin-left:4px}
+.toolbar .thumbs{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px}
+input[type=range]{accent-color:#bbb;width:140px}
+
+/* right panel */
+.hist{height:120px;margin:0 12px 10px;background:var(--inset);position:relative;overflow:hidden}
+.mrow{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:4px 14px;font-size:12.5px}
+.mrow .k{text-align:right;color:#8c8c8c}.mrow .v{color:#d0d0d0;background:#262626;padding:2px 6px;min-height:20px;border-radius:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.perf{margin:0 10px 6px;padding:10px 12px;background:#242a30;border:1px solid #33414f;border-radius:4px}
+.perf .hero{display:flex;align-items:baseline;gap:6px;margin-bottom:2px}
+.perf .hero b{font-size:28px;font-weight:400;color:#eef}
+.perf .hero span{font-size:12px;color:#9fb0c0}
+.perf .sub{font-size:11.5px;color:#8b9aa8;margin-bottom:8px}
+.perf .kv{display:flex;justify-content:space-between;font-size:12px;padding:2px 0;color:#b9c4cf}
+.perf .kv span:first-child{color:#8b9aa8}
+.meter{height:6px;background:#1a1f24;border-radius:3px;margin:8px 0 4px;overflow:hidden;display:flex}
+.meter i{display:block;height:100%}
+.legend{display:flex;gap:10px;font-size:10.5px;color:#8b9aa8}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.sugg{margin-top:10px;padding:8px 10px;background:#1e2329;border:1px dashed #4b6177;border-radius:3px;font-size:12px;color:#c3d0dc;line-height:1.45}
+.sugg .lnk{color:#8fc0ec;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.tiny{font-size:11px;color:#7d8b98;margin-top:8px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.tiny:hover{color:#b6c6d6}
+
+.syncbar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #1d1d1d;flex:none}
+.syncbar div{flex:1;background:#3a3a3a;color:#777;text-align:center;padding:8px 0;font-size:15px;border-radius:2px}
+
+/* filmstrip */
+.fbar{height:30px;background:#1f1f1f;display:flex;align-items:center;gap:16px;padding:0 12px;font-size:14px;color:#aaa;flex:none;margin-top:6px}
+.fbar .pg{border:1px solid #777;padding:0 6px;font-size:12px}
+.fbar b{font-weight:400;color:#eee}
+.fbar .right{margin-left:auto;display:flex;gap:10px;align-items:center}
+.fbar .stars{color:#eee;letter-spacing:2px}
+.fbar .cfsel{background:#333;padding:2px 10px;border:1px solid #555;font-size:13px}
+.fstrip{height:118px;background:#2c2c2c;display:flex;gap:2px;padding:6px 4px;overflow:hidden;flex:none}
+.fcell{width:140px;flex:none;background:#3f3f3f;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
+.fcell.sel{background:#8a8a8a}
+.fcell .ph{width:84%;height:66%}
+.fcell .n{position:absolute;top:2px;left:5px;font-size:11px;color:#bbb}
+.fstrip.archived{align-items:center;justify-content:center;color:#888;font-size:13px}
+
+/* menus, dialogs */
+.menu{position:fixed;z-index:50;background:#ececec;color:#1b1b1b;border-radius:6px;padding:5px 0;min-width:270px;box-shadow:0 10px 30px rgba(0,0,0,.55);font-size:13.5px;border:1px solid #bbb}
+.menu .mi{padding:4px 18px 4px 26px;cursor:default;position:relative;white-space:nowrap}
+.menu .mi.ck::before{content:"✓";position:absolute;left:9px}
+.menu .mi:hover{background:#2f6fd6;color:#fff}
+.menu .mi.dis{color:#9b9b9b}.menu .mi.dis:hover{background:none;color:#9b9b9b}
+.menu .mi.hl{font-weight:600}
+.menu .mi .k{float:right;margin-left:24px;color:#888}
+.menu .mi:hover .k{color:#dbe7ff}
+.menu .sepm{height:1px;background:#cfcfcf;margin:5px 0}
+.menu .hd{padding:3px 14px;color:#8a8a8a;font-size:12px}
+
+.back{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:flex;align-items:center;justify-content:center}
+.dlg{width:760px;max-height:92vh;overflow-y:auto;background:#353535;border:1px solid #555;border-radius:8px;box-shadow:0 24px 70px rgba(0,0,0,.7);color:#d6d6d6;font-size:13.5px}
+.dlg.sm{width:520px}
+.dlg .dh{padding:14px 20px 10px;font-size:16px;color:#eee;border-bottom:1px solid #2a2a2a;display:flex;align-items:center;gap:10px}
+.dlg .db{padding:16px 20px}
+.dlg .df{padding:12px 20px;border-top:1px solid #2a2a2a;display:flex;align-items:center;gap:10px;background:#303030;border-radius:0 0 8px 8px}
+.dlg .df .note{flex:1;font-size:12px;color:#999}
+.btn{background:#4b4b4b;border:1px solid #626262;color:#eee;padding:6px 16px;border-radius:4px;font-size:13.5px;cursor:pointer}
+.btn:hover{background:#565656}
+.btn.pri{background:#2f6fd6;border-color:#4b86e6}
+.btn.pri:hover{background:#3b7be2}
+.btn.sm{padding:3px 10px;font-size:12px}
+.seg{display:inline-flex;border:1px solid #5a5a5a;border-radius:5px;overflow:hidden;margin-bottom:14px}
+.seg button{background:#2c2c2c;border:0;color:#bbb;padding:6px 18px;font-size:13px;cursor:pointer}
+.seg button.on{background:#5a5a5a;color:#fff}
+.lbl{font-size:11.5px;color:#9a9a9a;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.fbox{background:#2a2a2a;border:1px solid #444;border-radius:4px;padding:10px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{background:#2a2a2a;border:1px solid #555;color:#ccc;padding:4px 10px;border-radius:12px;font-size:12.5px;cursor:pointer}
+.chip.on{background:#2f4f70;border-color:#4b86e6;color:#fff}
+select{background:#262626;color:#ddd;border:1px solid #555;padding:4px 6px;border-radius:3px;font-size:13px;font-family:inherit}
+.flist{max-height:150px;overflow-y:auto;margin-top:8px}
+.flist label{display:flex;align-items:center;gap:8px;padding:4px 2px;font-size:13px;color:#ccc;cursor:pointer}
+.flist label .c{margin-left:auto;color:#8f8f8f;font-variant-numeric:tabular-nums}
+.flist label .lo{color:#7a7a7a;font-size:11.5px;width:130px;text-align:right}
+.cols{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;margin-top:16px}
+.keep div{display:flex;gap:8px;align-items:flex-start;padding:3px 0;color:#cfcfcf;font-size:13px}
+.keep .ok{color:var(--good);flex:none}
+.imp-hero{display:flex;align-items:baseline;gap:4px 8px;margin-bottom:8px;flex-wrap:wrap}
+.imp-hero b{white-space:nowrap}
+.imp-hero b{font-size:30px;font-weight:400;color:var(--good)}
+.imp-hero span{color:#aaa;font-size:13px}
+.imp{margin-bottom:8px}
+.imp .t{display:flex;justify-content:space-between;font-size:12.5px;color:#bbb;margin-bottom:3px}
+.imp .t em{font-style:normal;color:var(--good)}
+.bars{height:7px;background:#262626;border-radius:4px;position:relative;overflow:hidden}
+.bars .b1{position:absolute;inset:0 auto 0 0;background:#5d5d5d;border-radius:4px}
+.bars .b2{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:4px;transition:width .35s}
+.err{color:var(--bad);font-size:12.5px;margin-top:8px}
+.destrow{display:flex;align-items:center;gap:10px;margin-top:16px}
+.destrow .path{flex:1;background:#262626;border:1px solid #4a4a4a;padding:6px 10px;border-radius:3px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info{font-size:12px;color:#9a9a9a;margin-top:10px;line-height:1.5}
+
+.ptree{background:#222;border:1px solid #444;border-radius:4px;max-height:330px;overflow-y:auto;padding:4px 0}
+.prow{display:flex;align-items:center;gap:6px;padding:4px 10px;font-size:13px;color:#ccc;cursor:pointer}
+.prow:hover{background:#2e2e2e}.prow.sel{background:#2f6fd6;color:#fff}
+.prow .vol{color:#aaa;font-weight:600}
+
+.prog{height:8px;background:#222;border-radius:4px;overflow:hidden;margin:14px 0 8px}
+.prog i{display:block;height:100%;background:var(--accent);width:0%}
+.steps div{font-size:12.5px;color:#777;padding:2px 0}
+.steps div.done{color:var(--good)}.steps div.cur{color:#ddd}
+
+.toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%) translateY(20px);background:#ececec;color:#1b1b1b;border-radius:8px;padding:10px 14px;font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.5);z-index:60;opacity:0;transition:all .25s;display:flex;align-items:center;gap:14px;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.toast .ac{color:#2f6fd6;font-weight:600;cursor:pointer}
+
+.help{position:fixed;right:12px;top:3px;z-index:30;display:flex;gap:6px}
+.help button{background:#fff;border:1px solid #c4c4c4;color:#333;border-radius:12px;padding:3px 11px;font-size:12px;cursor:pointer}
+.help button:hover{border-color:#888}
+.intro ol{margin:8px 0 0;padding-left:20px;line-height:1.75;color:#ccc}
+.intro p{margin:0 0 6px;line-height:1.5;color:#bbb}
+.kbd{background:#222;border:1px solid #555;border-radius:3px;padding:0 5px;font-size:12px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #2c2c2c}
+.setrow input[type=number]{width:80px;background:#262626;color:#eee;border:1px solid #555;padding:4px 6px;border-radius:3px}
+.formula{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#262626;padding:10px;border-radius:4px;color:#cfd8e0;line-height:1.6;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="titlebar">
+    <div class="tl" style="background:#ff5f57"></div><div class="tl" style="background:#febc2e"></div><div class="tl" style="background:#28c840"></div>
+    <div class="t"><span class="lrbadge">Lr</span> Lightroom Catalog.lrcat - Adobe Photoshop Lightroom Classic - Library</div>
+  </div>
+  <div class="topbar">
+    <div class="ident"><div class="lrclogo">LrC</div><div><div class="a">Adobe Lightroom Classic</div><div class="b">Derek Galperin</div></div></div>
+    <div class="modules" id="modules"></div>
+  </div>
+
+  <div class="main">
+    <!-- LEFT -->
+    <div class="side left">
+      <div class="scroll">
+        <div class="ph-head" data-np><span><span class="tri">▼</span>&nbsp; Navigator</span><span style="font-size:11px;color:#888">FIT&nbsp; 100%&nbsp; 25%</span></div>
+        <div class="nav" id="nav"></div>
+        <div class="ph-head" data-np><span><span class="tri">▼</span>&nbsp; Catalog</span></div>
+        <div class="pbody" id="catalog"></div>
+        <div class="ph-head" data-np><span><span class="tri">▼</span>&nbsp; Folders</span><span id="folderPlus" title="Folder options" style="font-size:20px;color:#bbb;padding:0 4px;cursor:pointer">+</span></div>
+        <div class="filterbox">⌕ Filter Folders</div>
+        <div class="volume"><span><span class="dot"></span>Photo Server</span><span>6.2 / 16 TB</span></div>
+        <div id="folders"></div>
+        <div class="ph-head" id="archHead" data-np style="margin-top:8px"><span><span class="tri">▼</span>&nbsp; Archives <span class="new">NEW</span></span></div>
+        <div id="archives"></div>
+        <div class="ph-head" data-np><span><span class="tri">◀</span>&nbsp; Collections</span><span style="font-size:20px;color:#888">+</span></div>
+        <div class="ph-head" data-np><span><span class="tri">◀</span>&nbsp; Publish Services</span><span style="font-size:20px;color:#888">+</span></div>
+      </div>
+      <div class="botbtns"><div data-np>Import...</div><div data-np>Export...</div></div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="center">
+      <div class="lfilter">Library Filter :
+        <div class="tabs" id="ftabs"><span data-t="text">Text</span><span data-t="attr" class="on">Attribute</span><span data-t="meta">Metadata</span><span data-t="none">None</span></div>
+        <div class="cf">Custom Filter ⇕ &nbsp;🔒</div>
+      </div>
+      <div class="textbar" id="textbar">Text <span class="dd">Any Searchable Field ⇕</span><span class="dd">Contains All ⇕</span><input id="q" placeholder="Search, e.g. football"><span style="color:#777;font-size:12px">press Enter</span></div>
+      <div class="attrbar" id="attrbar"><span>Flag ◇ ◇ ◇</span><span>Edit ⧉ ⧉</span><span>Rating ≥ <span class="stars">★★★★★</span></span><span>Color <span class="sw" style="background:#c33"></span><span class="sw" style="background:#cc3"></span><span class="sw" style="background:#3a3"></span><span class="sw" style="background:#36c"></span><span class="sw" style="background:#839"></span><span class="sw" style="background:#ccc"></span><span class="sw" style="background:#777"></span></span><span>Kind ▭ ▭ ▭</span></div>
+      <div class="banner" id="banner"></div>
+      <div class="gridwrap" id="gridwrap"><div class="grid" id="grid"></div></div>
+      <div class="toolbar">
+        <div class="ic"><span class="on"></span><span></span><span></span><span></span></div>
+        <div class="sort">Sort: <b>Capture Time ⇕</b></div>
+        <div class="thumbs">Thumbnails <input type="range" id="tsize" min="110" max="260" step="1" value="165"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="side right">
+      <div class="scroll">
+        <div class="ph-head" data-np>Histogram <span class="tri">▼</span></div>
+        <div class="hist" id="hist"></div>
+        <div class="ph-head" data-np><span>Catalog Performance <span class="new">NEW</span></span><span class="tri">▼</span></div>
+        <div id="perf"></div>
+        <div class="ph-head" data-np>Assisted Culling <span class="tri">◀</span></div>
+        <div class="ph-head" data-np>Quick Develop <span class="tri">◀</span></div>
+        <div class="ph-head" data-np>Keywording <span class="tri">◀</span></div>
+        <div class="ph-head" data-np>Keyword List <span class="tri">◀</span></div>
+        <div class="ph-head" data-np>Metadata <span class="tri">▼</span></div>
+        <div class="pbody" id="meta"></div>
+        <div class="ph-head" data-np>Comments <span class="tri">◀</span></div>
+      </div>
+      <div class="syncbar"><div>Sync</div><div>Sync Settings</div></div>
+    </div>
+  </div>
+
+  <div class="fbar">
+    <span class="pg">1</span><span class="pg">2</span><span>▦ ◀ ▶</span>
+    <span id="fstatus"></span>
+    <div class="right">Filter : ≥ <span class="stars">★★★★★</span><span class="cfsel">Custom Filter ⇕</span></div>
+  </div>
+  <div class="fstrip" id="fstrip"></div>
+</div>
+
+<div class="help"><button id="btnHelp">How to use</button><button id="btnSettings">Estimate settings</button><button id="btnReset">Reset demo</button></div>
+<div class="toast" id="toast"></div>
+<div id="layer"></div>
+
+<script>
+/* ---------------------------------------------------------------
+   DATA — folder tree mirrors Derek's real catalog (Nov 2026).
+   Sizes come from Derek's actual catalog files (Finder, Nov 13 2026).
+---------------------------------------------------------------- */
+const ALT = /alt/i.test(location.search + location.hash); // alternative-solution mode: choose a workspace at launch
+const MEASURED = { lrcat: 1.01, lrcatData: 11.96, previews: 19.65, helper: 0.30 }; // GB
+const DEFAULT_SETTINGS = { launch: 34, fixed: 5, driveOff: false };
+let settings = loadSettings();
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const TODAY = new Date(2026, 10, 15);
+
+function mk(id, name, count, extra){ return Object.assign({ id, name, count, children:null, open:false, archived:false }, extra||{}); }
+function month(id, name, m, count, lastOpened, children){
+  return mk(id, name, count, { y:2026, m, lastOpened, children: children||null });
+}
+const oct = [
+  mk('o1','20261003__Football_vs_Ball_State',86,{lastOpened:'2026-10-05'}),
+  mk('o2','20261003__Homecoming_Parade',66,{lastOpened:'2026-10-06'}),
+  mk('o3','20261008__Campus_Fall_Colors',54,{lastOpened:'2026-10-09'}),
+  mk('o4','20261009__Field_Hockey_vs_Ohio',23,{lastOpened:'2026-10-10'}),
+  mk('o5','20261011__Volleyball_vs_Akron',142,{lastOpened:'2026-10-13'}),
+  mk('o6','20261017__Football_vs_Miami',188,{lastOpened:'2026-11-12'}),
+  mk('o7','20261024__Soccer_Senior_Day',97,{lastOpened:'2026-10-26'}),
+  mk('o8','20261031__Halloween_on_Front_Campus',139,{lastOpened:'2026-11-02'}),
+];
+const tree = [
+  mk('photos','Photos',0,{ open:true, isRoot:true, children:[
+    mk('y2025','2025',162,{ y:2025, lastOpened:'2026-01-20' }),
+    mk('y2026','2026',0,{ open:true, children:[
+      month('m02','2',2,15331,'2026-04-02'),
+      month('m03','3',3,15788,'2026-04-28'),
+      month('m04','4',4,7622,'2026-05-21'),
+      month('m05','5',5,6214,'2026-06-10'),
+      month('m06','06',6,7435,'2026-08-01'),
+      month('m07','07',7,526,'2026-08-14'),
+      month('m08','08',8,5331,'2026-10-02'),
+      month('m09','09',9,1213,'2026-10-20'),
+      month('m10','10',10,0,'2026-11-12', oct),
+      month('m11','11',11,725,'2026-11-15'),
+    ]})
+  ]})
+];
+tree[0].children[1].children[8].open = true;
+
+/* parent links + lookup */
+const byId = {}; const parentOf = {};
+(function walk(nodes, parent){ nodes.forEach(n=>{ byId[n.id]=n; parentOf[n.id]=parent; if(n.children) walk(n.children, n); }); })(tree, null);
+const ROOT = byId.photos;
+
+function totalCount(n){ return n.children ? n.children.reduce((s,c)=>s+totalCount(c),0) : n.count; }
+function activeCount(n){ if(n.archived) return 0; return n.children ? n.children.reduce((s,c)=>s+activeCount(c),0) : n.count; }
+function isUnderArchive(n){ let p=parentOf[n.id]; while(p){ if(p.archived) return true; p=parentOf[p.id]; } return false; }
+function pathOf(n){ const parts=[]; let c=n; while(c){ parts.unshift(c.name); c=parentOf[c.id]; } return parts.join(' / '); }
+function shortPath(n){ const p=parentOf[n.id]; return (p && !p.isRoot) ? p.name+' / '+n.name : n.name; }
+function descendants(n){ const out=[]; (function w(x){ if(x.children) x.children.forEach(c=>{ out.push(c); w(c); }); })(n); return out; }
+const TOTAL = totalCount(ROOT);
+
+/* ---------------- performance model ---------------- */
+function est(active){
+  const r = active / TOTAL;
+  const lrcatFixed = 0.06; // empty-catalog overhead
+  return {
+    lrcat: lrcatFixed + (MEASURED.lrcat - lrcatFixed) * r,
+    data: MEASURED.lrcatData * r,
+    previews: MEASURED.previews * r,
+    launch: settings.fixed + (settings.launch - settings.fixed) * r,
+  };
+}
+function gb(x){ return x >= 1 ? x.toFixed(2)+' GB' : Math.round(x*1024)+' MB'; }
+function sec(x){ return Math.round(x)+' s'; }
+function n(x){ return x.toLocaleString('en-US'); }
+function pct(a,b){ return b ? Math.round((1-a/b)*100) : 0; }
+
+/* ---------------- state ---------------- */
+let state = { sel:'y2026', cellSel:0, archives:[], query:'', nextId:1, lastAction:null };
+const DEST_DEFAULT = '/Volumes/Archive SSD/Lightroom Archives';
+let lastDest = DEST_DEFAULT;
+
+/* ---------------- thumbnails ---------------- */
+const PALETTES = [
+  ['#0b2a5b','#d4a017'],['#13306b','#e7c24a'],['#1e5a2a','#89b34c'],['#3a1b5c','#c0479b'],
+  ['#2a2a2a','#9b9b9b'],['#5b2e12','#e0974a'],['#0e3b52','#5fb0d6'],['#14324d','#f0c75e'],
+  ['#3e4a22','#c9d36a'],['#561d1d','#e46b4f'],['#20204a','#6e7be0'],['#4b3a2a','#d8b48a']
+];
+function hash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619);} return Math.abs(h); }
+const THUMB_NAMES = ["20260909_DG_Squirrels007", "20260912_DG_Football vs Wofford080", "20260919_DG_Football at Ohio State031_NIK", "20260923_DG_Volleyball vs Akron020", "20261003_DG_Homecoming Football vs Ohio019", "20261003_DG_Homecoming Football vs Ohio067", "20261003_DG_Homecoming Football vs Ohio082", "20261003_DG_Homecoming Parade Interview031", "20261020_DG_Basketball Tip-off008", "20261023_DG_Chem O Ween035", "20261024_DG_Wagon Wheel Game025", "20261024_DG_Wagon Wheel Game038", "DDG_7833", "DDG_9165", "SELECT004", "Select008", "SELECT011", "Select015", "SELECT016", "Select017", "SELECT019", "Select021", "SELECT029", "SELECT030", "SELECT045", "Select052", "SELECT055", "SELECT077", "SELECT080", "SELECT082", "SELECT178"]; // thumbs/01.jpg ... in this order
+const THUMB_COUNT = THUMB_NAMES.length;
+function thumbIndex(seed){ const [f,i] = seed.split(':'); return (hash(f) + (+i||0)) % THUMB_COUNT; }
+function thumb(seed){
+  const h = hash(seed); const p = PALETTES[h % PALETTES.length]; const ang = (h>>4)%360;
+  const file = String(thumbIndex(seed) + 1).padStart(2,'0');
+  return `<div class="ph" style="background:linear-gradient(${ang}deg,${p[0]} 0%,${p[0]} 35%,${p[1]} 100%)"><img src="thumbs/${file}.jpg" alt="" loading="lazy" onload="this.parentNode.classList.add('has')" onerror="this.remove()"></div>`;
+}
+/* ---------------- icons ---------------- */
+const IC = {
+  folder:`<svg viewBox="0 0 22 16"><path d="M1 3h7l2 2h11v10H1z" fill="none" stroke="#b5b5b5" stroke-width="1.3"/></svg>`,
+  archive:`<svg viewBox="0 0 22 16"><rect x="2" y="1.5" width="18" height="4" fill="none" stroke="#8fb3d6" stroke-width="1.3"/><path d="M3.5 5.5v9h15v-9" fill="none" stroke="#8fb3d6" stroke-width="1.3"/><path d="M8.5 9h5" stroke="#8fb3d6" stroke-width="1.5"/></svg>`,
+  archiveBig:`<svg width="40" height="40" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="4.5" rx="1" fill="none" stroke="#9cc1e6" stroke-width="1.4"/><path d="M4.5 8v11.5h15V8" fill="none" stroke="#9cc1e6" stroke-width="1.4"/><path d="M10 12h4" stroke="#9cc1e6" stroke-width="1.6"/></svg>`
+};
+
+/* ---------------- render: modules ---------------- */
+document.getElementById('modules').innerHTML = ['Library','Develop','Map','Book','Slideshow','Print','Web']
+  .map((m,i)=>`${i?'<span class="sep">|</span>':''}<span class="${i?'':'on'}" data-np>${m}</span>`).join('') + '<span class="sep">|</span><span data-np>☁</span>';
+
+/* ---------------- render: catalog panel ---------------- */
+function renderCatalog(){
+  const act = activeCount(ROOT), arch = TOTAL - act;
+  document.getElementById('catalog').innerHTML =
+    `<div class="crow ${state.sel==='photos'?'sel':''}" data-sel="photos"><span>All Photographs</span><span>${n(act)}${arch?` <span style="color:#7f8a96">+ ${n(arch)} ${ALT?'not loaded':'archived'}</span>`:''}</span></div>
+     <div class="crow" data-np><span>All Synced Photographs</span><span>0</span></div>
+     <div class="crow" data-np><span>Quick Collection +</span><span>0</span></div>
+     <div class="crow" data-np><span>Previous Import</span><span>23</span></div>`;
+}
+
+/* ---------------- render: folders ---------------- */
+function renderFolders(){
+  const out=[];
+  (function w(nodes, depth){
+    nodes.forEach(nd=>{
+      const arch = nd.archived;
+      const hasKids = nd.children && !arch;
+      out.push(`<div class="frow ${state.sel===nd.id?'sel':''} ${arch?'arch':''}" data-id="${nd.id}" style="padding-left:${10+depth*18}px">
+        <span class="arr" data-tog="${hasKids?nd.id:''}">${hasKids?(nd.open?'▼':'▶'):''}</span>
+        <span class="fic" style="${arch&&ALT?'opacity:.45':''}">${arch&&!ALT?IC.archive:IC.folder}</span>
+        <span class="nm" title="${pathOf(nd)}">${nd.name}</span>
+        <span class="ct">${arch?(ALT?'Not loaded':'Archived'):n(activeCount(nd))}</span></div>`);
+      if(hasKids && nd.open) w(nd.children, depth+1);
+    });
+  })(tree, 0);
+  document.getElementById('folders').innerHTML = out.join('');
+}
+
+/* ---------------- render: archives panel ---------------- */
+function renderArchives(){
+  const el = document.getElementById('archives');
+  if(ALT){ el.style.display='none'; document.getElementById('archHead').style.display='none'; return; }
+  if(!state.archives.length){ el.innerHTML = `<div class="empty">No archived folders yet. Right-click a folder and choose <b>Archive Folder…</b></div>`; return; }
+  el.innerHTML = state.archives.map(a=>`
+    <div class="arec">
+      <div class="r1" data-sel="${a.nodeIds[0]}"><span class="fic" style="width:18px">${IC.archive}</span>${a.label}</div>
+      <div class="r2">${n(a.photos)} photos · ${a.dateStr}<br>${a.dest.replace('/Volumes/','')}</div>
+      <div class="acts"><button class="btn sm" data-attach="${a.id}">Attach</button><button class="btn sm" data-np>Show in Finder</button></div>
+    </div>`).join('');
+}
+
+/* ---------------- render: grid ---------------- */
+function currentNode(){ return byId[state.sel] || ROOT; }
+function renderGrid(){
+  const nd = currentNode();
+  const grid = document.getElementById('grid'), wrap = document.getElementById('gridwrap');
+  const banner = document.getElementById('banner');
+  const archivedSelf = nd.archived || isUnderArchive(nd);
+  if(archivedSelf && ALT){
+    banner.classList.remove('on'); grid.style.display='none';
+    let st = wrap.querySelector('.archstate'); if(!st){ st=document.createElement('div'); st.className='archstate'; wrap.appendChild(st); }
+    st.innerHTML = `<div class="big">${IC.folder.replace('viewBox','width="40" height="30" viewBox')}</div>
+      <h2>“${shortPath(nd)}” isn’t loaded in this session</h2>
+      <p>You didn’t pick this folder when Lightroom started, so its ${n(totalCount(nd))} photos aren’t available right now.</p>
+      <p style="color:#8a8a8a">To work on them, restart Lightroom and choose a different workspace.</p>
+      <div class="btns"><button class="btn pri" data-restart="1">Restart and change workspace</button></div>`;
+    renderFilmstrip(0, nd); renderStatus(nd, 0); renderMeta(null); renderNav(null);
+    return;
+  }
+  if(archivedSelf){
+    const rec = recordFor(nd);
+    banner.classList.remove('on');
+    grid.style.display='none';
+    let st = wrap.querySelector('.archstate'); if(!st){ st=document.createElement('div'); st.className='archstate'; wrap.appendChild(st); }
+    st.innerHTML = `<div class="big">${IC.archiveBig}</div>
+      <h2>“${shortPath(nd)}” is archived</h2>
+      <p>${n(totalCount(nd))} photos were moved to an archive on ${rec?rec.dateStr:''}. Lightroom no longer loads them at startup.</p>
+      <p style="color:#8a8a8a">Location: <span style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px">${rec?rec.dest:''}</span></p>
+      <p style="color:#8a8a8a">Edits, keywords, ratings, flags and collections are kept inside the archive.</p>
+      <div class="btns"><button class="btn pri" data-attach="${rec?rec.id:''}">Attach Archive</button><button class="btn" data-np>Show in Finder</button></div>`;
+    renderFilmstrip(0, nd); renderStatus(nd, 0); renderMeta(null); renderNav(null);
+    return;
+  }
+  const st = wrap.querySelector('.archstate'); if(st) st.remove();
+  grid.style.display='';
+  let count = activeCount(nd);
+  // search
+  if(state.query){
+    const q = state.query.toLowerCase();
+    const matches = Math.max(3, (hash(q+nd.id) % 180) + 9);
+    count = Math.min(count, matches);
+    const archTotal = ALT ? TOTAL - activeCount(ROOT) : state.archives.reduce((s,a)=>s+a.photos,0);
+    if(archTotal && ALT){
+      const am = Math.max(2, Math.round(matches * archTotal / Math.max(1,activeCount(ROOT))));
+      banner.innerHTML = `<span>Showing <b>${n(count)}</b> matches for “${state.query}”. Up to <b>${n(am)}</b> more may be in folders that aren’t loaded this session.</span><button class="btn sm" style="margin-left:auto" data-restart="1">Restart to load them</button>`;
+      banner.classList.add('on');
+    } else if(archTotal){
+      const am = Math.max(2, Math.round(matches * archTotal / Math.max(1,activeCount(ROOT)) ) );
+      const names = state.archives.map(a=>a.label).slice(0,3).join(', ');
+      banner.innerHTML = `${IC.archive.replace('<svg','<svg width="22" height="16"')} <span>Showing <b>${n(count)}</b> matches for “${state.query}”. <b>${n(am)}</b> more are in archived folders (${names}).</span><button class="btn sm" style="margin-left:auto" id="bAttachSearch">Attach to view</button>`;
+      banner.classList.add('on');
+    } else banner.classList.remove('on');
+  } else banner.classList.remove('on');
+
+  const shown = Math.min(count, 60);
+  if(state.cellSel >= shown) state.cellSel = 0;
+  let html='';
+  for(let i=0;i<shown;i++){
+    html += `<div class="cell ${i===state.cellSel?'sel':''}" data-cell="${i}"><span class="idx">${i+1}</span>${thumb(nd.id+':'+i)}<span class="bd"><i></i><i></i></span><span class="st">★★★★★</span></div>`;
+  }
+  if(!shown) html = `<div style="grid-column:1/-1;padding:60px;text-align:center;color:#999">No photos match.</div>`;
+  grid.innerHTML = html;
+  renderFilmstrip(shown, nd); renderStatus(nd, count); renderMeta(shown?nd:null); renderNav(shown?nd:null);
+}
+function renderFilmstrip(shown, nd){
+  const fs = document.getElementById('fstrip');
+  if(!shown){ fs.classList.add('archived'); fs.innerHTML = nd && (nd.archived||isUnderArchive(nd)) ? (ALT ? 'This folder isn’t loaded in this session.' : 'Archived photos are not loaded. Attach the archive to see them here.') : ''; return; }
+  fs.classList.remove('archived');
+  let h=''; for(let i=0;i<Math.min(shown,24);i++) h+=`<div class="fcell ${i===state.cellSel?'sel':''}" data-cell="${i}"><span class="n">${i+1}</span>${thumb(nd.id+':'+i)}</div>`;
+  fs.innerHTML = h;
+}
+function fileName(){ return THUMB_NAMES[thumbIndex(currentNode().id+':'+state.cellSel)] + '.CR3'; }
+function renderStatus(nd, count){
+  const label = nd.isRoot ? 'All Photographs' : 'Folder : '+nd.name;
+  const arch = nd.archived || isUnderArchive(nd);
+  document.getElementById('fstatus').innerHTML = arch
+    ? `${label} &nbsp; <b>${ALT?'Not loaded':'Archived'}</b> · ${n(totalCount(nd))} photos not loaded`
+    : `${label} &nbsp; ${n(count)} photos / <b>1 selected</b> / ${fileName()} ⌄`;
+}
+function renderNav(nd){ document.getElementById('nav').innerHTML = nd ? thumb(nd.id+':'+state.cellSel) : '<span style="color:#666;font-size:12px">No photo selected</span>'; }
+function renderMeta(nd){
+  const caps = ['Kent State: 58  Miami: 65','Kent State vs. Ball State','Homecoming 2026','Front Campus','Senior Day'];
+  const d = nd && nd.y ? `${MONTHS[(nd.m||6)-1]} ${((state.cellSel*7)%27)+1}, ${nd.y}` : 'Mar 11, 2026';
+  const rows = nd ? [
+    ['Preset','None'],['File Name',fileName()],['Folder',nd.name],['Title',''],['Caption',caps[hash(nd.id)%caps.length]],
+    ['Copyright',''],['Creator','Derek Galperin'],['Rating','★★★★★'],['Capture Date',d],['File Dimensions','6000 x 4000'],['Camera','Canon EOS R5']
+  ] : [['Preset','None'],['File Name','—'],['Folder','—']];
+  document.getElementById('meta').innerHTML = rows.map(r=>`<div class="mrow"><span class="k">${r[0]}</span><span class="v">${r[1]}</span></div>`).join('');
+}
+
+/* ---------------- render: histogram ---------------- */
+(function(){
+  const W=286,H=120; let paths='';
+  [['#d0454566',0.9,0.35],['#4fb04f66',1.1,0.5],['#4a78d866',1.3,0.62]].forEach(([c,a,b])=>{
+    let d=`M0 ${H}`; for(let x=0;x<=W;x+=4){ const t=x/W; const y = H - H*0.85*(Math.exp(-Math.pow((t-b)/0.18,2))*a*0.8 + 0.15*Math.exp(-Math.pow((t-0.08)/0.05,2)) + 0.05*Math.sin(t*40)*Math.sin(t*7)); d+=` L${x} ${Math.max(4,Math.min(H,y)).toFixed(1)}`; } d+=` L${W} ${H}Z`;
+    paths+=`<path d="${d}" fill="${c}"/>`; });
+  document.getElementById('hist').innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${paths}</svg>`;
+})();
+
+/* ---------------- render: performance panel ---------------- */
+function suggestionUnits(){ return dateUnits().filter(u=>!u.archived && monthsSince(u.lastOpened) >= 6); }
+function renderPerf(){
+  if(ALT) return renderPerfAlt();
+  const act = activeCount(ROOT), e = est(act), full = est(TOTAL);
+  const archived = TOTAL - act;
+  const sug = suggestionUnits(); const sugPhotos = sug.reduce((s,u)=>s+totalCount(u),0);
+  const after = est(act - sugPhotos);
+  const wA = (act/TOTAL*100).toFixed(1), wB = (archived/TOTAL*100).toFixed(1);
+  document.getElementById('perf').innerHTML = `
+    <div class="perf">
+      <div class="hero"><b>~${sec(e.launch)}</b><span>estimated launch time</span></div>
+      <div class="sub">${archived? `Down from ~${sec(full.launch)} before archiving` : 'Based on your current catalog'}</div>
+      <div class="kv"><span>Photos loaded at startup</span><span>${n(act)}</span></div>
+      <div class="kv"><span>Archived photos</span><span>${n(archived)}</span></div>
+      <div class="kv"><span>Catalog (.lrcat)</span><span>${gb(e.lrcat)}</span></div>
+      <div class="kv"><span>Catalog data (.lrcat-data)</span><span>${gb(e.data)}</span></div>
+      <div class="kv"><span>Previews</span><span>${gb(e.previews)}</span></div>
+      ${archived?`<div class="kv"><span>Space saved on this drive</span><span style="color:var(--good)">${gb((full.lrcat-e.lrcat)+(full.data-e.data)+(full.previews-e.previews))}</span></div>`:''}
+      <div class="meter"><i style="width:${wA}%;background:var(--accent)"></i><i style="width:${wB}%;background:#566472"></i></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Loaded</span><span><i style="background:#566472"></i>Archived</span></div>
+      ${sug.length ? `<div class="sugg"><b>${sug.length} folder${sug.length>1?'s':''}</b> haven't been opened in 6+ months (${n(sugPhotos)} photos). Archiving them could cut launch time to about <b>${sec(after.launch)}</b>.<br><span class="lnk" id="sugReview">Review suggestion</span></div>`
+                   : `<div class="sugg" style="border-style:solid;border-color:#3c4c5c">No archive suggestions right now. Everything older than 6 months is archived.</div>`}
+      <div class="tiny" id="perfInfo">ⓘ How is this estimated?</div>
+    </div>`;
+}
+
+function renderPerfAlt(){
+  const act = activeCount(ROOT), e = est(act), off = TOTAL - act;
+  document.getElementById('perf').innerHTML = `
+    <div class="perf">
+      <div class="hero"><b>~${sec(e.launch)}</b><span>launch for this workspace</span></div>
+      <div class="sub">Chosen when Lightroom started</div>
+      <div class="kv"><span>Photos loaded this session</span><span>${n(act)}</span></div>
+      <div class="kv"><span>Not loaded</span><span>${n(off)}</span></div>
+      <div class="meter"><i style="width:${(act/TOTAL*100).toFixed(1)}%;background:var(--accent)"></i></div>
+      <div class="sugg">Need a folder that isn’t loaded? You have to restart Lightroom and pick again.<br><span class="lnk" data-restart="1">Restart and change workspace</span></div>
+      <div class="tiny" style="cursor:default">Alternative solution · not chosen</div>
+    </div>`;
+}
+
+function renderAll(){ renderCatalog(); renderFolders(); renderArchives(); renderGrid(); renderPerf(); }
+
+/* ---------------- date helpers ---------------- */
+function monthsSince(iso){ const d=new Date(iso+'T12:00:00'); return (TODAY.getFullYear()-d.getFullYear())*12 + (TODAY.getMonth()-d.getMonth()) - (TODAY.getDate()<d.getDate()?1:0); }
+function fmtDate(iso){ const d=new Date(iso+'T12:00:00'); return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`; }
+function dateUnits(){ return [byId.y2025, ...byId.y2026.children]; } // archivable units for date range
+function unitRange(u){ return u.y===2025 && !u.m ? [2025*12, 2025*12+11] : [u.y*12+u.m-1, u.y*12+u.m-1]; }
+function unitLabel(u){ return u.m ? `${MONTHS[u.m-1]} ${u.y}` : `${u.y} (full year)`; }
+const MONTH_OPTS = []; for(let y=2025;y<=2026;y++) for(let m=0;m<12;m++){ if(y===2026&&m>10) break; MONTH_OPTS.push({v:y*12+m, t:`${MONTHS[m]} ${y}`}); }
+
+/* ---------------- menus ---------------- */
+const layer = document.getElementById('layer');
+function closeMenus(){ document.querySelectorAll('.menu').forEach(m=>m.remove()); }
+function showMenu(x, y, items){
+  closeMenus();
+  const m = document.createElement('div'); m.className='menu';
+  m.innerHTML = items.map(it=> it==='-' ? '<div class="sepm"></div>' : it.hd ? `<div class="hd">${it.hd}</div>`
+     : `<div class="mi ${it.dis?'dis':''} ${it.ck?'ck':''} ${it.hl?'hl':''}" data-i="${items.indexOf(it)}">${it.t}${it.k?`<span class="k">${it.k}</span>`:''}</div>`).join('');
+  document.body.appendChild(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.min(x, innerWidth - r.width - 8)+'px';
+  m.style.top = Math.min(y, innerHeight - r.height - 8)+'px';
+  m.addEventListener('click', e=>{ const mi=e.target.closest('.mi'); if(!mi||mi.classList.contains('dis')) return; const it=items[+mi.dataset.i]; closeMenus(); (it.fn||notInProto)(); });
+}
+function folderMenu(nd, x, y){
+  const arch = nd.archived || isUnderArchive(nd);
+  const items = [
+    {t:`Create Folder inside “${nd.name}”...`, dis:arch}, {t:'Create Collection...'}, {t:'Rename...', dis:arch}, {t:'Remove...'}, '-',
+    {t:'Save Metadata', dis:arch}, {t:'Synchronize Folder...', dis:arch}, {t:'Update Folder Location...'}, {t:'Import to this Folder...', dis:arch},
+    {t:'Export this Folder as a Catalog...', dis:arch}, '-',
+  ];
+  if(ALT){
+    items.push(arch ? {t:'Load this folder (restart required)...', hl:true, fn:restartFlow} : {t:'Change workspace (restart required)...', fn:restartFlow});
+  } else if(arch){
+    const rec = recordFor(nd);
+    items.push({t:'🗄&nbsp; Attach Archive...', hl:true, fn:()=>openAttach(rec)});
+    items.push({t:'Show Archive in Finder'});
+  } else if(nd.isRoot){
+    items.push({t:'🗄&nbsp; Archive by Date...', hl:true, fn:()=>openArchive({mode:'date'})});
+  } else {
+    items.push({t:`🗄&nbsp; Archive Folder “${nd.name}”...`, hl:true, fn:()=>openArchive({mode:'folder', nodeId:nd.id})});
+    items.push({t:'Archive by Date...', fn:()=>openArchive({mode:'date'})});
+  }
+  items.push('-', {t:'Show in Finder'}, {t:'Get Info'});
+  showMenu(x, y, items);
+}
+function plusMenu(x,y){
+  const nd = currentNode(); const arch = nd.archived || isUnderArchive(nd);
+  if(ALT){ showMenu(x,y,[{t:'Add Subfolder...'}, {t:'Add Folder...'}, '-', {hd:'Root Folder Display'}, {t:'Folder Name Only', ck:true}, {t:'Path From Volume'}, {t:'Folder And Path'}, '-', {t:'Show Photos in Subfolders', ck:true}, '-', {t:'Change workspace (restart required)...', hl:true, fn:restartFlow}]); return; }
+  showMenu(x,y,[
+    {t:'Add Subfolder...'}, {t:'Add Folder...'}, '-', {hd:'Root Folder Display'},
+    {t:'Folder Name Only', ck:true}, {t:'Path From Volume'}, {t:'Folder And Path'}, '-',
+    {t:'Show Photos in Subfolders', ck:true}, '-',
+    {t:'🗄&nbsp; Archive by Date...', hl:true, fn:()=>openArchive({mode:'date'})},
+    nd.isRoot || arch ? {t:'Archive Selected Folder...', dis:true} : {t:`Archive Selected Folder (“${nd.name}”)...`, fn:()=>openArchive({mode:'folder', nodeId:nd.id})},
+  ]);
+}
+
+/* ---------------- toast ---------------- */
+let toastT;
+function toast(html, action){
+  const t = document.getElementById('toast');
+  t.innerHTML = '<span>'+html+'</span>' + (action?`<span class="ac" id="toastAc">${action.t}</span>`:'');
+  t.classList.add('on'); clearTimeout(toastT);
+  if(action) document.getElementById('toastAc').onclick = ()=>{ t.classList.remove('on'); action.fn(); };
+  toastT = setTimeout(()=>t.classList.remove('on'), action?6500:2600);
+}
+function notInProto(){ toast('This control isn’t part of the prototype. Only <b>Archive</b> and <b>Attach</b> work.'); }
+
+/* ---------------- dialogs ---------------- */
+function closeDlg(){ layer.innerHTML=''; }
+function dlg(html, cls){ layer.innerHTML = `<div class="back"><div class="dlg ${cls||''}">${html}</div></div>`; return layer.querySelector('.dlg'); }
+
+let ad = null; // archive dialog state
+function openArchive(opts){
+  closeMenus();
+  ad = { mode: opts.mode, nodeId: opts.nodeId || (currentNode().isRoot || currentNode().archived ? null : currentNode().id),
+         preset: opts.preset || 'stale6', from: 2025*12, to: 2026*12+2, excluded: new Set(), dest: lastDest, error:'' };
+  if(!ad.nodeId){ const firstActive = byId.y2026.children.find(c=>!c.archived); ad.nodeId = firstActive ? firstActive.id : 'y2025'; }
+  renderArchiveDlg();
+}
+function archivableFolders(){
+  const list=[]; (function w(nodes, d){ nodes.forEach(nd=>{ if(nd.archived || nd.isRoot){ if(nd.isRoot && nd.children) w(nd.children,d); return; } list.push({nd,d}); if(nd.children) w(nd.children,d+1); }); })(tree,0); return list;
+}
+function selectedUnits(){
+  if(ad.mode==='folder'){ const nd=byId[ad.nodeId]; return nd && !nd.archived ? [nd] : []; }
+  let units = dateUnits().filter(u=>!u.archived);
+  if(ad.preset==='stale6') units = units.filter(u=>monthsSince(u.lastOpened)>=6);
+  else if(ad.preset==='stale12') units = units.filter(u=>monthsSince(u.lastOpened)>=12);
+  else if(ad.preset==='before2026') units = units.filter(u=>u.y<2026);
+  else units = units.filter(u=>{ const [a,b]=unitRange(u); return a>=ad.from && b<=ad.to; });
+  return units.filter(u=>!ad.excluded.has(u.id));
+}
+function candidateUnits(){
+  const ex = ad.excluded; ad.excluded = new Set(); const all = selectedUnits(); ad.excluded = ex; return all;
+}
+function renderArchiveDlg(){
+  const units = selectedUnits();
+  const photos = units.reduce((s,u)=>s+activeCount(u),0);
+  const act = activeCount(ROOT); const b = est(act), a = est(act - photos);
+  const saved = b.launch - a.launch;
+  const moved = (b.lrcat-a.lrcat)+(b.data-a.data)+(b.previews-a.previews);
+
+  let body='';
+  if(ad.mode==='folder'){
+    const nd = byId[ad.nodeId];
+    const opts = archivableFolders().map(({nd:f,d})=>`<option value="${f.id}" ${f.id===ad.nodeId?'selected':''}>${'&nbsp;&nbsp;&nbsp;'.repeat(d)}${f.name} (${n(activeCount(f))})</option>`).join('');
+    const subArch = descendants(nd).filter(x=>x.archived).length;
+    body = `<div class="lbl">Folder to archive</div>
+      <div class="fbox" style="display:flex;align-items:center;gap:12px">
+        <span class="fic" style="width:22px">${IC.folder}</span>
+        <div style="flex:1"><div style="color:#eee;font-size:14px">${pathOf(nd)}</div>
+        <div style="color:#999;font-size:12px;margin-top:2px">${n(activeCount(nd))} photos${nd.children?` in ${nd.children.length} subfolders`:''} · last opened ${fmtDate(nd.lastOpened||'2026-11-15')} (${monthsSince(nd.lastOpened||'2026-11-15')} months ago)</div>
+        ${subArch?`<div style="color:var(--warn);font-size:12px;margin-top:3px">${subArch} subfolder${subArch>1?'s are':' is'} already archived and will be merged into this archive.</div>`:''}</div>
+        <select id="fSel" style="max-width:220px">${opts}</select>
+      </div>`;
+  } else {
+    const cands = candidateUnits();
+    const chip = (k,t)=>`<span class="chip ${ad.preset===k?'on':''}" data-preset="${k}">${t}</span>`;
+    body = `<div class="lbl">Archive photos by date</div>
+      <div class="chips">${chip('stale6','Not opened in 6+ months')}${chip('stale12','Not opened in 1+ year')}${chip('before2026','Captured before 2026')}${chip('custom','Custom capture-date range')}</div>
+      ${ad.preset==='custom'?`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:#bbb">Captured from <select id="dFrom">${MONTH_OPTS.map(o=>`<option value="${o.v}" ${o.v===ad.from?'selected':''}>${o.t}</option>`).join('')}</select> through <select id="dTo">${MONTH_OPTS.map(o=>`<option value="${o.v}" ${o.v===ad.to?'selected':''}>${o.t}</option>`).join('')}</select></div>`:''}
+      <div class="fbox"><div style="display:flex;justify-content:space-between;font-size:12px;color:#999"><span>${cands.length} matching folder${cands.length===1?'':'s'}. Uncheck any you want to keep loaded.</span><span>Last opened</span></div>
+        <div class="flist">${cands.length? cands.map(u=>`<label><input type="checkbox" data-unit="${u.id}" ${ad.excluded.has(u.id)?'':'checked'}> ${unitLabel(u)} <span style="color:#777">(${shortPath(u)})</span><span class="c">${n(activeCount(u))}</span><span class="lo">${fmtDate(u.lastOpened)}</span></label>`).join('') : '<div style="color:#888;padding:6px 2px">No unarchived folders match this range.</div>'}</div>
+      </div>`;
+  }
+
+  const bar = (label, bv, av, fmt)=>`<div class="imp"><div class="t"><span>${label}</span><span>${fmt(bv)} → <b style="color:#eee;font-weight:500">${fmt(av)}</b> ${bv>av?`<em>−${pct(av,bv)}%</em>`:''}</span></div>
+     <div class="bars"><div class="b1" style="width:100%"></div><div class="b2" style="width:${bv?Math.max(2,av/bv*100):0}%"></div></div></div>`;
+
+  const d = dlg(`
+    <div class="dh">${IC.archiveBig.replace('width="40" height="40"','width="22" height="22"')} Archive Photos</div>
+    <div class="db">
+      <div class="seg"><button data-mode="folder" class="${ad.mode==='folder'?'on':''}">By folder</button><button data-mode="date" class="${ad.mode==='date'?'on':''}">By date</button></div>
+      ${body}
+      <div class="cols">
+        <div>
+          <div class="lbl">Kept in the archive</div>
+          <div class="keep">
+            <div><span class="ok">✓</span>Original files stay where they are</div>
+            <div><span class="ok">✓</span>Develop edits and history</div>
+            <div><span class="ok">✓</span>Keywords, ratings, flags, labels</div>
+            <div><span class="ok">✓</span>Collection membership</div>
+            <div><span class="ok">✓</span>Still searchable from this catalog</div>
+            <div><span class="ok">✓</span>Attach any time with one click</div>
+          </div>
+        </div>
+        <div>
+          <div class="lbl">Estimated impact</div>
+          ${photos ? `<div class="imp-hero"><b>~${Math.round(saved)} s faster</b><span>launch · ~${gb(moved)} freed · ${n(photos)} photos</span></div>` : `<div class="imp-hero"><b style="color:#888">No change</b><span>nothing selected</span></div>`}
+          ${bar('Launch time (est.)', b.launch, a.launch, sec)}
+          ${bar('Catalog file (.lrcat)', b.lrcat, a.lrcat, gb)}
+          ${bar('Catalog data (.lrcat-data)', b.data, a.data, gb)}
+          ${bar('Previews', b.previews, a.previews, gb)}
+          <div style="font-size:11.5px;color:#888;margin-top:4px">Estimates are based on your catalog’s current file sizes. Actual results vary. <span style="color:#8fc0ec;cursor:pointer" id="dlgInfo">How?</span></div>
+        </div>
+      </div>
+      <div class="destrow"><span style="color:#aaa;font-size:13px">Save archive to</span><span class="path" id="destPath">${ad.dest}</span><button class="btn" id="chooseDest">Choose...</button></div>
+      ${photos?`<div class="info">Saves about <b style="color:var(--good)">${gb(moved)}</b> on this drive. Catalog data and previews move to the archive location.</div>`:''}
+      ${ad.error?`<div class="err">${ad.error}</div>`:''}
+    </div>
+    <div class="df"><span class="note">Archiving doesn’t delete anything.</span><button class="btn" id="dCancel">Cancel</button><button class="btn pri" id="dGo">Archive${photos?` ${n(photos)} Photos`:''}</button></div>`);
+
+  d.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ ad.mode=b.dataset.mode; ad.error=''; renderArchiveDlg(); });
+  d.querySelectorAll('[data-preset]').forEach(c=>c.onclick=()=>{ ad.preset=c.dataset.preset; ad.excluded=new Set(); ad.error=''; renderArchiveDlg(); });
+  d.querySelectorAll('[data-unit]').forEach(c=>c.onchange=()=>{ c.checked?ad.excluded.delete(c.dataset.unit):ad.excluded.add(c.dataset.unit); ad.error=''; renderArchiveDlg(); });
+  const fs=d.querySelector('#fSel'); if(fs) fs.onchange=()=>{ ad.nodeId=fs.value; ad.error=''; renderArchiveDlg(); };
+  const df=d.querySelector('#dFrom'), dt=d.querySelector('#dTo');
+  if(df) df.onchange=()=>{ ad.from=+df.value; ad.error=''; renderArchiveDlg(); };
+  if(dt) dt.onchange=()=>{ ad.to=+dt.value; ad.error=''; renderArchiveDlg(); };
+  d.querySelector('#dCancel').onclick=closeDlg;
+  d.querySelector('#chooseDest').onclick=()=>openPicker(p=>{ ad.dest=p; renderArchiveDlg(); }, ()=>renderArchiveDlg());
+  d.querySelector('#dlgInfo').onclick=()=>openSettings(()=>renderArchiveDlg());
+  d.querySelector('#dGo').onclick=()=>{
+    if(!photos){ ad.error = ad.mode==='date' && ad.preset==='custom' && ad.from>ad.to ? 'The start date is after the end date. Pick an earlier start.' : 'Select at least one folder to archive.'; renderArchiveDlg(); return; }
+    lastDest = ad.dest;
+    runProgress('Archiving '+n(photos)+' photos', ['Writing archive catalog','Copying edits, keywords and history','Moving previews','Verifying archive','Updating your catalog'], ()=>{
+      const before = est(activeCount(ROOT)).launch;
+      const ids = doArchive(units, ad.dest);
+      const after = est(activeCount(ROOT)).launch;
+      state.sel = units.length===1 ? units[0].id : state.sel;
+      renderAll(); flashRows(units.map(u=>u.id));
+      toast(`Archived <b>${n(photos)}</b> photos. Est. launch ${sec(before)} → <b>${sec(after)}</b>`, {t:'Undo', fn:()=>{ ids.forEach(id=>{ const r=state.archives.find(x=>x.id===id); if(r) doAttach(r); }); renderAll(); toast('Archive undone. Photos are loaded again.'); }});
+    });
+  };
+}
+
+function doArchive(units, dest){
+  const ids=[];
+  const dateStr = fmtDate('2026-11-15');
+  if(units.length>1){
+    // date-based archive -> one record per unit keeps attach granular
+  }
+  units.forEach(u=>{
+    // merge any archived descendants into this archive
+    descendants(u).forEach(dsc=>{ if(dsc.archived){ dsc.archived=false; state.archives = state.archives.filter(r=>!r.nodeIds.includes(dsc.id)); } });
+    u.archived = true; u.open = false;
+    const rec = { id:'a'+(state.nextId++), nodeIds:[u.id], label: shortPath(u), photos: totalCount(u), dest, dateStr };
+    state.archives.push(rec); ids.push(rec.id);
+  });
+  return ids;
+}
+function doAttach(rec){ rec.nodeIds.forEach(id=>{ byId[id].archived=false; }); state.archives = state.archives.filter(r=>r!==rec); }
+function recordFor(nd){ let c=nd; while(c){ if(c.archived) return state.archives.find(r=>r.nodeIds.includes(c.id)); c=parentOf[c.id]; } return null; }
+function flashRows(ids){ ids.forEach(id=>{ const r=document.querySelector(`.frow[data-id="${id}"]`); if(r){ r.classList.add('flash'); r.scrollIntoView({block:'nearest'}); } }); }
+
+function runProgress(title, steps, done){
+  const d = dlg(`<div class="dh">${title}</div><div class="db"><div class="prog"><i id="pBar"></i></div><div class="steps">${steps.map((s,i)=>`<div data-s="${i}">○ ${s}</div>`).join('')}</div></div><div class="df"><span class="note">You can keep working while this runs.</span><button class="btn" id="pCancel">Cancel</button></div>`, 'sm');
+  let p=0; const total=2600, t0=performance.now(); let cancelled=false;
+  d.querySelector('#pCancel').onclick=()=>{ cancelled=true; closeDlg(); toast('Cancelled. Nothing was changed.'); };
+  (function tick(){
+    if(cancelled) return;
+    p = Math.min(1,(performance.now()-t0)/total);
+    const bar=document.getElementById('pBar'); if(!bar) return; bar.style.width=(p*100)+'%';
+    const cur = Math.min(steps.length-1, Math.floor(p*steps.length));
+    d.querySelectorAll('[data-s]').forEach(el=>{ const i=+el.dataset.s; el.className = i<cur||p===1?'done':i===cur?'cur':''; el.textContent=(i<cur||p===1?'✓ ':i===cur?'◌ ':'○ ')+steps[i]; });
+    if(p<1) requestAnimationFrame(tick); else setTimeout(()=>{ closeDlg(); done(); }, 350);
+  })();
+}
+
+function openAttach(rec){
+  closeMenus();
+  if(!rec) return;
+  if(settings.driveOff){
+    const d = dlg(`<div class="dh"><span style="color:var(--warn)">⚠</span> Archive drive not found</div>
+      <div class="db"><p style="margin:0 0 8px;line-height:1.5">The archive for <b>${rec.label}</b> is saved on a drive that isn’t connected:</p>
+      <div class="destrow" style="margin-top:0"><span class="path">${rec.dest}</span></div>
+      <p style="color:#aaa;line-height:1.5;margin:12px 0 0">Connect the drive and try again, or locate the archive if you moved it.</p></div>
+      <div class="df"><span class="note"></span><button class="btn" id="aCancel">Cancel</button><button class="btn" id="aLocate">Locate...</button><button class="btn pri" id="aRetry">Try Again</button></div>`,'sm');
+    d.querySelector('#aCancel').onclick=closeDlg;
+    d.querySelector('#aRetry').onclick=()=>{ toast('Still can’t find the drive. Turn off “Simulate disconnected drive” in Estimate settings.'); };
+    d.querySelector('#aLocate').onclick=()=>openPicker(p=>{ rec.dest=p; settings.driveOff=false; saveSettings(); openAttach(rec); }, ()=>openAttach(rec));
+    return;
+  }
+  const act = activeCount(ROOT); const b=est(act), a=est(act+rec.photos);
+  const d = dlg(`<div class="dh">${IC.archiveBig.replace('width="40" height="40"','width="22" height="22"')} Attach Archive</div>
+    <div class="db"><p style="margin:0 0 12px;line-height:1.5">Load <b>${n(rec.photos)}</b> photos from <b>${rec.label}</b> back into your catalog?</p>
+    <div class="fbox" style="font-size:12.5px;line-height:1.7">
+      <div style="display:flex;justify-content:space-between"><span style="color:#999">Archived</span><span>${rec.dateStr}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:#999">Location</span><span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px">${rec.dest}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:#999">Est. launch time</span><span>${sec(b.launch)} → <b style="color:var(--warn);font-weight:500">${sec(a.launch)}</b></span></div>
+    </div>
+    <p style="color:#999;font-size:12.5px;margin:12px 0 0">All edits, keywords and ratings come back exactly as they were. You can archive this folder again later.</p></div>
+    <div class="df"><span class="note"></span><button class="btn" id="aCancel">Cancel</button><button class="btn pri" id="aGo">Attach</button></div>`,'sm');
+  d.querySelector('#aCancel').onclick=closeDlg;
+  d.querySelector('#aGo').onclick=()=>{
+    runProgress('Attaching '+rec.label, ['Reading archive','Restoring catalog records','Restoring previews','Updating your catalog'], ()=>{
+      doAttach(rec); const firstId = rec.nodeIds[0]; state.sel=firstId; state.cellSel=0;
+      // reveal attached folder in tree
+      let p=parentOf[firstId]; while(p){ p.open=true; p=parentOf[p.id]; }
+      renderAll(); flashRows(rec.nodeIds);
+      toast(`Attached <b>${rec.label}</b>. ${n(rec.photos)} photos are loaded again.`);
+    });
+  };
+}
+
+function openPicker(onPick, onBack){
+  const rows = [
+    {p:'/Volumes/Archive SSD', vol:'Archive SSD', d:0, v:1},
+    {p:'/Volumes/Archive SSD/Lightroom Archives', d:1},
+    {p:'/Volumes/Archive SSD/Client Backups', d:1},
+    {p:'/Volumes/Photo Server', vol:'Photo Server', d:0, v:1},
+    {p:'/Volumes/Photo Server/Lightroom Archives', d:1},
+    {p:'/Volumes/Photo Server/Photos', d:1},
+    {p:'/Users/derekgalperin', vol:'Macintosh HD', d:0, v:1},
+    {p:'/Users/derekgalperin/Desktop', d:1},{p:'/Users/derekgalperin/Documents', d:1},{p:'/Users/derekgalperin/Downloads', d:1},
+    {p:'/Users/derekgalperin/Pictures', d:1},{p:'/Users/derekgalperin/Pictures/Lightroom', d:2},{p:'/Users/derekgalperin/Pictures/Lightroom/Archives', d:3},
+    {p:'/Users/derekgalperin/Pictures/Edited Photos', d:2},
+  ];
+  let sel = ad ? ad.dest : lastDest;
+  const draw = ()=>{
+    const d = dlg(`<div class="dh">Choose archive location</div><div class="db">
+      <div class="ptree">${rows.map(r=>`<div class="prow ${r.p===sel?'sel':''}" data-p="${r.p}" style="padding-left:${10+r.d*20}px">${r.v?'<span class="vol">⛁ '+r.vol+'</span>':'<span>▸</span> 📁 '+r.p.split('/').pop()}</div>`).join('')}</div>
+      <div class="info">Tip: an external drive keeps the archive off your startup disk. Archives on the Photo Server are reachable from any computer on that network.</div></div>
+      <div class="df"><span class="note" style="font-family:ui-monospace,Menlo,monospace">${sel}</span><button class="btn" id="pkBack">Cancel</button><button class="btn pri" id="pkOk">Choose</button></div>`,'sm');
+    d.querySelectorAll('.prow').forEach(r=>r.onclick=()=>{ sel=r.dataset.p; draw(); });
+    d.querySelector('#pkBack').onclick=onBack;
+    d.querySelector('#pkOk').onclick=()=>onPick(sel);
+  };
+  draw();
+}
+
+function openSettings(back){
+  const e=est(TOTAL);
+  const d = dlg(`<div class="dh">How the estimate works</div><div class="db">
+    <p style="margin:0 0 10px;line-height:1.55;color:#bbb">File sizes come from this catalog as measured on Nov 13, 2026 (${n(TOTAL)} photos). Each file is assumed to shrink in proportion to the photos that are still loaded. Launch time is a modeled value: a fixed startup cost plus a part that scales with catalog size.</p>
+    <div class="formula">lrcat&nbsp;&nbsp;&nbsp;&nbsp;= 0.06 GB + (${MEASURED.lrcat} − 0.06) × loaded/total<br>data&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= ${MEASURED.lrcatData} GB × loaded/total<br>previews = ${MEASURED.previews} GB × loaded/total<br>launch&nbsp;&nbsp;&nbsp;= fixed + (measured − fixed) × loaded/total</div>
+    <div style="margin-top:12px">
+      <div class="setrow"><span>Measured launch time with full catalog (seconds)</span><input type="number" id="sL" min="5" max="600" step="1" value="${settings.launch}"></div>
+      <div class="setrow"><span>Fixed startup time that doesn’t depend on the catalog (seconds)</span><input type="number" id="sF" min="0" max="120" step="1" value="${settings.fixed}"></div>
+      <div class="setrow" style="border:0"><span>Simulate disconnected archive drive (error state demo)</span><input type="checkbox" id="sD" ${settings.driveOff?'checked':''}></div>
+      <div class="err" id="sErr"></div>
+    </div></div>
+    <div class="df"><span class="note">Settings are saved in this browser.</span><button class="btn" id="sReset">Defaults</button><button class="btn pri" id="sOk">Done</button></div>`,'sm');
+  const err = d.querySelector('#sErr');
+  d.querySelector('#sReset').onclick=()=>{ settings=Object.assign({},DEFAULT_SETTINGS); saveSettings(); renderPerf(); openSettings(back); };
+  d.querySelector('#sOk').onclick=()=>{
+    const L=+d.querySelector('#sL').value, F=+d.querySelector('#sF').value;
+    if(!(L>0)) { err.textContent='Enter a launch time greater than 0.'; return; }
+    if(!(F>=0) || F>=L){ err.textContent='Fixed startup time must be at least 0 and less than the measured launch time.'; return; }
+    settings.launch=L; settings.fixed=F; settings.driveOff=d.querySelector('#sD').checked; saveSettings(); renderAll();
+    back ? back() : closeDlg();
+  };
+  d.querySelectorAll('input').forEach(i=>i.oninput=()=>err.textContent='');
+}
+
+function openHelp(){
+  if(ALT){
+    const d = dlg(`<div class="dh">Alternative solution · choose a workspace at launch</div><div class="db intro">
+      <p>This version shows the idea I <b>didn’t</b> pick: every time Lightroom starts, you choose which part of the catalog to load.</p>
+      <ol><li>Pick folders and open the catalog.</li><li>Click a folder marked <b>Not loaded</b>.</li><li>Notice you have to restart Lightroom to get to it.</li></ol>
+      <p style="margin-top:10px;color:#999">That extra decision on every launch, plus restarting to switch, is why it felt clunky compared with Archive.</p>
+    </div><div class="df"><span class="note"></span><a class="btn" href="index.html" style="text-decoration:none">Open the Archive version</a><button class="btn pri" id="hOk">Got it</button></div>`,'sm');
+    d.querySelector('#hOk').onclick=closeDlg; return;
+  }
+  const d = dlg(`<div class="dh">Catalog Archive · interactive prototype</div><div class="db intro">
+    <p>This mock of Lightroom Classic’s Library module shows one proposed feature: <b>archiving</b> parts of a large catalog so Lightroom stops loading them at startup, without losing any edits or metadata. The rest of the interface is for looks only.</p>
+    <p style="margin-top:10px"><b>Things to try</b></p>
+    <ol>
+      <li><b>Right-click</b> a folder in the Folders panel and choose <b>Archive Folder…</b></li>
+      <li>Or click <b>+</b> next to Folders, then <b>Archive by Date…</b></li>
+      <li>Watch the <b>Catalog Performance</b> panel on the right change.</li>
+      <li>Click an archived folder, then <b>Attach Archive</b> to bring it back.</li>
+      <li>Click <b>Text</b> in the Library Filter and search. Matches in archived folders still appear.</li>
+    </ol>
+    <p style="margin-top:10px;color:#999;font-size:12.5px">EMAT 33310 · Human-Computer Interaction · Derek Galperin · <span class="kbd">Esc</span> closes dialogs</p>
+  </div><div class="df"><span class="note"></span><button class="btn pri" id="hOk">Start exploring</button></div>`,'sm');
+  d.querySelector('#hOk').onclick=closeDlg;
+}
+
+/* ---------------- alternative solution: choose workspace at launch ---------------- */
+let wsSel = null;
+function openWorkspace(){
+  closeMenus();
+  const units = dateUnits();
+  if(!wsSel) wsSel = new Set(['m09','m10','m11']);
+  let err='';
+  const draw=()=>{
+    const photos = units.filter(u=>wsSel.has(u.id)).reduce((s,u)=>s+totalCount(u),0);
+    const e = est(photos);
+    const d = dlg(`<div class="dh"><span class="lrbadge" style="font-size:11px;padding:2px 4px">Lr</span> Lightroom Classic · Choose what to load</div>
+      <div class="db">
+        <p style="margin:0 0 12px;color:#bbb;line-height:1.5">Lightroom will only load the folders you pick for this session. To switch folders later, you’ll need to restart.</p>
+        <div class="chips"><span class="chip" data-q="recent">Last 3 months</span><span class="chip" data-q="2026">All of 2026</span><span class="chip" data-q="all">Everything</span><span class="chip" data-q="none">Clear</span></div>
+        <div class="fbox"><div style="display:flex;justify-content:space-between;font-size:12px;color:#999"><span>Folders</span><span>Last opened</span></div>
+          <div class="flist" style="max-height:300px">${units.map(u=>`<label><input type="checkbox" data-ws="${u.id}" ${wsSel.has(u.id)?'checked':''}> ${unitLabel(u)} <span style="color:#777">(${shortPath(u)})</span><span class="c">${n(totalCount(u))}</span><span class="lo">${fmtDate(u.lastOpened)}</span></label>`).join('')}</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:13.5px">
+          <span><b style="color:#eee">${n(photos)}</b> <span style="color:#999">photos selected</span></span>
+          <span style="color:#999">Est. launch <b style="color:var(--good);font-weight:500">~${sec(e.launch)}</b> <span style="color:#777">(all: ~${sec(est(TOTAL).launch)})</span></span>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:#bbb"><input type="checkbox" checked> Ask every time Lightroom starts</label>
+        ${err?`<div class="err">${err}</div>`:''}
+      </div>
+      <div class="df"><span class="note">Alternative solution prototype (not chosen)</span><button class="btn" id="wsQuit">Quit</button><button class="btn pri" id="wsOpen">Open Catalog</button></div>`,'sm');
+    d.querySelectorAll('[data-ws]').forEach(c=>c.onchange=()=>{ c.checked?wsSel.add(c.dataset.ws):wsSel.delete(c.dataset.ws); err=''; draw(); });
+    d.querySelectorAll('[data-q]').forEach(c=>c.onclick=()=>{ const q=c.dataset.q;
+      wsSel = new Set(q==='all'?units.map(u=>u.id):q==='2026'?units.filter(u=>u.y===2026).map(u=>u.id):q==='recent'?['m09','m10','m11']:[]); err=''; draw(); });
+    d.querySelector('#wsQuit').onclick=()=>toast('Lightroom needs a workspace to open. Pick at least one folder.');
+    d.querySelector('#wsOpen').onclick=()=>{
+      if(!wsSel.size){ err='Pick at least one folder to open the catalog.'; draw(); return; }
+      units.forEach(u=>{ u.archived = !wsSel.has(u.id); descendants(u).forEach(x=>x.archived=false); });
+      const first = units.find(u=>wsSel.has(u.id));
+      runProgress('Opening Lightroom Classic', ['Reading catalog','Loading '+n(photos)+' photos','Building previews','Ready'], ()=>{
+        state.sel = first.id; state.cellSel=0; first.open=true; renderAll();
+        toast(`Loaded <b>${n(photos)}</b> photos · est. launch ~${sec(e.launch)}`);
+      });
+    };
+  };
+  draw();
+}
+function restartFlow(){
+  closeMenus();
+  runProgress('Restarting Lightroom Classic', ['Saving catalog','Quitting Lightroom','Starting Lightroom'], ()=>openWorkspace());
+}
+
+/* ---------------- settings persistence ---------------- */
+function loadSettings(){ try{ const s=JSON.parse(localStorage.getItem('lrcArchiveSettings')||'null'); if(s && s.launch>0) return Object.assign({},DEFAULT_SETTINGS,s); }catch(e){} return Object.assign({},DEFAULT_SETTINGS); }
+function saveSettings(){ try{ localStorage.setItem('lrcArchiveSettings', JSON.stringify(settings)); }catch(e){} }
+
+/* ---------------- events ---------------- */
+document.getElementById('folders').addEventListener('click', e=>{
+  const tog = e.target.closest('[data-tog]');
+  if(tog && tog.dataset.tog){ const nd=byId[tog.dataset.tog]; nd.open=!nd.open; renderFolders(); return; }
+  const row = e.target.closest('.frow'); if(!row) return;
+  state.sel=row.dataset.id; state.cellSel=0; renderFolders(); renderCatalog(); renderGrid();
+});
+document.getElementById('folders').addEventListener('dblclick', e=>{
+  const row = e.target.closest('.frow'); if(!row) return; const nd=byId[row.dataset.id];
+  if(nd.children && !nd.archived){ nd.open=!nd.open; renderFolders(); }
+});
+document.getElementById('folders').addEventListener('contextmenu', e=>{
+  const row = e.target.closest('.frow'); if(!row) return; e.preventDefault();
+  state.sel=row.dataset.id; renderFolders(); renderCatalog(); renderGrid();
+  folderMenu(byId[row.dataset.id], e.clientX, e.clientY);
+});
+document.getElementById('folderPlus').addEventListener('click', e=>{ e.stopPropagation(); const r=e.target.getBoundingClientRect(); plusMenu(r.left, r.bottom+4); });
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.menu')) closeMenus();
+  if(e.target.closest('[data-restart]')){ restartFlow(); return; }
+  const at = e.target.closest('[data-attach]'); if(at){ const rec=state.archives.find(r=>r.id===at.dataset.attach); openAttach(rec); return; }
+  const sl = e.target.closest('[data-sel]'); if(sl){ const nd=byId[sl.dataset.sel]; state.sel=sl.dataset.sel; state.cellSel=0; let p=parentOf[nd.id]; while(p){p.open=true;p=parentOf[p.id];} renderFolders(); renderCatalog(); renderGrid(); return; }
+  const c = e.target.closest('[data-cell]'); if(c){ state.cellSel=+c.dataset.cell; renderGrid(); return; }
+  if(e.target.id==='sugReview'){ openArchive({mode:'date', preset:'stale6'}); return; }
+  if(e.target.id==='perfInfo'){ openSettings(); return; }
+  if(e.target.id==='bAttachSearch'){ const rec=state.archives[0]; openAttach(rec); return; }
+  if(e.target.closest('[data-np]') && !e.target.closest('#folderPlus')) notInProto();
+});
+document.addEventListener('contextmenu', e=>{ if(e.defaultPrevented) return; e.preventDefault(); closeMenus(); });
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){ closeMenus(); if(layer.innerHTML) closeDlg(); }
+});
+document.getElementById('ftabs').addEventListener('click', e=>{
+  const t=e.target.closest('[data-t]'); if(!t) return;
+  document.querySelectorAll('#ftabs span').forEach(s=>s.classList.toggle('on', s===t));
+  document.getElementById('textbar').classList.toggle('on', t.dataset.t==='text');
+  document.getElementById('attrbar').style.display = t.dataset.t==='attr' ? '' : 'none';
+  if(t.dataset.t==='text') setTimeout(()=>document.getElementById('q').focus(),0);
+  if(t.dataset.t!=='text' && state.query){ state.query=''; document.getElementById('q').value=''; renderGrid(); }
+});
+document.getElementById('q').addEventListener('keydown', e=>{ if(e.key==='Enter'){ state.query=e.target.value.trim(); renderGrid(); } });
+document.getElementById('q').addEventListener('input', e=>{ if(!e.target.value){ state.query=''; renderGrid(); } });
+document.getElementById('tsize').addEventListener('input', e=>{ document.getElementById('grid').style.setProperty('--cs', e.target.value+'px'); });
+document.getElementById('btnHelp').onclick=openHelp;
+document.getElementById('btnSettings').onclick=()=>openSettings();
+document.getElementById('btnReset').onclick=()=>{
+  Object.values(byId).forEach(nd=>nd.archived=false);
+  state.archives=[]; state.sel='y2026'; state.cellSel=0; state.query=''; lastDest=DEST_DEFAULT;
+  document.getElementById('q').value='';
+  settings.driveOff=false; saveSettings();
+  renderAll(); toast('Demo reset.'); if(ALT) openWorkspace();
+};
+
+document.getElementById('grid').style.setProperty('--cs','165px');
+renderAll();
+if(ALT) openWorkspace(); else openHelp();
+</script>
+</body>
+</html>

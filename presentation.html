@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archive: Making Big Lightroom Catalogs Fast Again · EMAT 33310 · Derek Galperin</title>
+<style>
+:root{
+  --bg:#141414; --panel:#1e1e1e; --panel2:#262626; --line:#333;
+  --txt:#e8e8e8; --txt2:#a8a8a8; --txt3:#707070;
+  --accent:#5b9bd5; --accent2:#8fc0ec; --good:#8cc98c; --warn:#e0b25b;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--txt);font-family:var(--font);overflow:hidden}
+.deck{position:fixed;inset:0}
+.slide{position:absolute;inset:0;padding:6vh 7vw 9vh;display:flex;flex-direction:column;justify-content:center;background:var(--bg);
+  opacity:0;visibility:hidden;transform:translateX(30px);transition:opacity .4s ease,transform .4s ease,visibility .4s}
+.slide.on{opacity:1;visibility:visible;transform:none}
+.slide.prev{transform:translateX(-30px)}
+.kicker{font-size:clamp(12px,1.05vw,16px);letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);margin-bottom:1.6vh;display:flex;align-items:center;gap:12px}
+.kicker .num{color:var(--txt3)}
+h1{font-size:clamp(40px,5.6vw,92px);font-weight:300;line-height:1.02;margin:0;letter-spacing:-.02em}
+h2{font-size:clamp(30px,3.4vw,58px);font-weight:300;line-height:1.1;margin:0 0 3.5vh;letter-spacing:-.01em}
+h3{font-size:clamp(16px,1.35vw,22px);font-weight:500;margin:0 0 1vh;color:var(--txt)}
+p,li{font-size:clamp(15px,1.3vw,22px);line-height:1.5;color:var(--txt2)}
+p{margin:0 0 1.4vh}
+ul{margin:0;padding-left:1.1em}
+li{margin:.5vh 0}
+b,strong{color:var(--txt);font-weight:500}
+.lead{font-size:clamp(18px,1.7vw,28px);color:var(--txt2);max-width:62vw;line-height:1.45}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4vw;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4vw}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6vw}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:2.4vh 1.6vw}
+.card.accent{border-color:#3d5a78;background:#1b2530}
+.card .ic{width:40px;height:40px;border-radius:10px;background:#24313d;display:flex;align-items:center;justify-content:center;margin-bottom:1.6vh;color:var(--accent2)}
+.card p,.card li{font-size:clamp(14px,1.12vw,19px)}
+.stat{font-size:clamp(40px,4.6vw,80px);font-weight:300;color:var(--txt);line-height:1;letter-spacing:-.02em}
+.stat small{font-size:.4em;color:var(--txt2);margin-left:.2em;letter-spacing:0}
+.statlbl{font-size:clamp(13px,1.05vw,17px);color:var(--txt2);margin-top:1vh;line-height:1.4}
+.tag{display:inline-block;font-size:clamp(11px,.85vw,14px);padding:3px 10px;border-radius:20px;background:#24313d;color:var(--accent2);margin:0 6px 6px 0}
+.tag.dim{background:#2a2a2a;color:var(--txt2)}
+.fill{display:inline;background:rgba(224,178,91,.12);border-bottom:1px dashed var(--warn);color:#f0d9a8;padding:0 3px}
+.muted{color:var(--txt3)}
+
+/* title */
+.title-slide{padding:0;justify-content:flex-end}
+.mosaic{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-auto-rows:25vh;gap:3px;opacity:.38;filter:saturate(.9)}
+.mosaic div{background-size:cover;background-position:center;background-color:#222}
+.title-slide::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,20,20,.1) 0%,rgba(20,20,20,.75) 55%,#141414 100%)}
+.title-inner{position:relative;z-index:2;padding:0 7vw 11vh}
+.title-inner .meta{margin-top:3vh;font-size:clamp(14px,1.2vw,20px);color:var(--txt2);display:flex;gap:2.4vw;flex-wrap:wrap}
+
+/* bars for catalog size */
+.bars{display:flex;flex-direction:column;gap:1.6vh;margin-top:1vh}
+.bar{display:grid;grid-template-columns:13vw 1fr 6vw;align-items:center;gap:1vw;font-size:clamp(13px,1.05vw,17px);color:var(--txt2)}
+.bar .t{height:2.2vh;min-height:12px;background:#262626;border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--accent);border-radius:4px;width:0;transition:width 1s .3s ease}
+.slide.on .bar .t i{width:var(--w)}
+.bar .v{text-align:right;color:var(--txt);font-variant-numeric:tabular-nums}
+
+/* persona */
+.persona{display:grid;grid-template-columns:22vw 1fr;gap:3vw;align-items:start}
+.avatar{aspect-ratio:1;border-radius:16px;background:var(--panel2) center/cover;border:1px solid var(--line);display:flex;align-items:flex-end;padding:1.4vh 1vw;font-size:13px;color:var(--txt3)}
+.quote{font-size:clamp(18px,1.6vw,26px);color:var(--txt);font-style:italic;border-left:3px solid var(--accent);padding-left:1.2vw;margin:0 0 2.4vh;line-height:1.4}
+
+/* storyboard */
+.story{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4vw}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.frame .img{aspect-ratio:3/2;background:#222 center/cover;position:relative}
+.frame .img span{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;padding:2px 8px;border-radius:10px}
+.frame .cap{padding:1.6vh 1vw;font-size:clamp(13px,1.05vw,17px);line-height:1.45;color:var(--txt2)}
+.frame .cap b{display:block;margin-bottom:.4vh}
+
+/* prototype evolution */
+.evo{display:grid;grid-template-columns:auto auto 1fr;gap:2vw;align-items:center}
+.evo img{max-height:62vh;border-radius:8px;border:1px solid var(--line);display:block}
+.evo .arrow{font-size:40px;color:var(--txt3)}
+.changes li{font-size:clamp(14px,1.15vw,19px)}
+
+/* demo */
+.demo-wrap{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000}
+.demo-wrap iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
+.demo-bar{display:flex;align-items:center;gap:16px;margin-bottom:1.6vh}
+.demo-bar h2{margin:0}
+.demo-bar .sp{flex:1}
+.btn{background:#2a2a2a;border:1px solid #4a4a4a;color:var(--txt);padding:8px 14px;border-radius:8px;font-size:14px;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn:hover{background:#343434}
+.btn.pri{background:#2f6fd6;border-color:#4b86e6}
+
+/* eval */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
+.metric{display:flex;gap:1vw;align-items:flex-start;padding:1.2vh 0;border-bottom:1px solid #2a2a2a}
+.metric:last-child{border:0}
+.metric .k{flex:none;width:2.6vw;min-width:28px;height:2.6vw;min-height:28px;border-radius:8px;background:#24313d;color:var(--accent2);display:flex;align-items:center;justify-content:center;font-size:clamp(12px,.95vw,16px);font-weight:600}
+.metric p{margin:0}
+
+/* chrome */
+.progress{position:fixed;left:0;bottom:0;height:3px;background:var(--accent);z-index:20;transition:width .4s}
+.hud{position:fixed;right:20px;bottom:14px;z-index:20;display:flex;gap:14px;align-items:center;font-size:13px;color:var(--txt3);font-variant-numeric:tabular-nums}
+.hud button{background:none;border:1px solid #333;color:var(--txt2);border-radius:6px;padding:4px 9px;font-size:12px;cursor:pointer;font-family:inherit}
+.hud button:hover{color:#fff;border-color:#666}
+.timer.over{color:var(--warn)}
+.foot{position:fixed;left:24px;bottom:14px;z-index:20;font-size:12px;color:var(--txt3)}
+.notes{position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;background:rgba(10,10,10,.96);border-top:1px solid #333;padding:16px 7vw 44px;z-index:19;font-size:16px;line-height:1.55;color:#cfcfcf;display:none}
+.notes.on{display:block}
+.notes .h{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--warn);margin-bottom:6px;display:flex;gap:16px}
+.help{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:30;display:none;align-items:center;justify-content:center}
+.help.on{display:flex}
+.help .box{background:#1e1e1e;border:1px solid #444;border-radius:12px;padding:24px 28px;min-width:360px;font-size:15px;color:#ccc;line-height:2}
+.kbd{display:inline-block;min-width:26px;text-align:center;background:#2a2a2a;border:1px solid #555;border-radius:5px;padding:0 6px;margin-right:10px;font-size:13px;line-height:22px}
+
+.skills div{display:grid;grid-template-columns:9vw 1fr;align-items:center;gap:.8vw;margin:.9vh 0;font-size:clamp(12px,1vw,16px);color:var(--txt2)}
+.skills i{display:block;height:1.2vh;min-height:8px;border-radius:4px;background:linear-gradient(90deg,var(--accent) var(--w),#2a2a2a var(--w))}
+.frame .img.ui{background:#1a1a1a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.err-dlg{background:#ececec;color:#222;border-radius:8px;padding:10px 14px;font-size:12px;width:78%;box-shadow:0 8px 20px rgba(0,0,0,.5);line-height:1.5}
+.err-dlg .t{font-weight:600;color:#b3261e;font-size:13px}
+.err-dlg .spin{width:16px;height:16px;border-radius:50%;margin:6px 0 2px;background:conic-gradient(#e94235,#fbbc04,#34a853,#4285f4,#a142f4,#e94235)}
+.clock{font-size:clamp(34px,3.4vw,58px);font-weight:200;color:#eee;letter-spacing:-.02em}
+.clock small{font-size:.35em;margin-left:4px;color:#aaa}
+.late{font-size:12px;color:var(--warn);background:rgba(224,178,91,.1);border:1px solid rgba(224,178,91,.35);padding:2px 10px;border-radius:12px}
+ol.qs{margin:0;padding-left:1.2em}
+ol.qs li{font-size:clamp(13px,1.05vw,17px);margin:.6vh 0}
+.swap{padding:.9vh 0;border-bottom:1px solid #2c2c2c;font-size:clamp(13px,1.02vw,17px);line-height:1.4}
+.swap:last-child{border:0}
+.swap s{display:block;color:var(--txt3)}
+.swap span{color:var(--txt2)}
+/* print / PDF export: one slide per landscape page */
+@media print{
+  @page{size:13.333in 7.5in;margin:0}
+  html,body{overflow:visible;height:auto;background:#141414;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .deck{position:static}
+  .slide{position:relative;opacity:1!important;visibility:visible!important;transform:none!important;width:13.333in;height:7.49in;overflow:hidden;page-break-after:always;break-after:page;transition:none}
+  .slide:last-child{page-break-after:auto;break-after:auto}
+  .bar .t i{width:var(--w)!important;transition:none}
+  .progress,.hud,.foot,.notes,.help{display:none!important}
+  .demo-wrap iframe{display:none}
+  .demo-wrap .printnote{display:flex!important}
+}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide title-slide" data-time="10" data-notes="Hi, I'm Derek. I shoot sports and campus events for Kent State, and my catalog has gotten big enough that it slows Lightroom down. My project is a feature called Archive that fixes that without deleting anything.">
+  <div class="mosaic" id="mosaic"></div>
+  <div class="title-inner">
+    <div class="kicker">EMAT 33310 · Human-Computer Interaction · Final project</div>
+    <h1>Archive: making big<br>Lightroom catalogs fast again</h1>
+    <div class="meta"><span>Derek Galperin</span><span>Fall 2026</span><span>Kent State University</span></div>
+  </div>
+</section>
+
+<!-- 2 PROBLEM -->
+<section class="slide" data-time="40" data-notes="Lightroom Classic keeps every photo you've ever imported in one catalog, and it loads that catalog's metadata every time it opens. Catalogs get huge. Some photographers have over 700,000 photos. Loading all of that slows the whole computer down, and it can crash Lightroom at the worst moment: right after a game or event, when photos have to go out in minutes or hours. Even my student catalog is 61,000 photos and about 33 GB.">
+  <div class="kicker"><span class="num">01</span> The problem</div>
+  <h2>Big catalogs slow everything down, right when it matters most</h2>
+  <div class="grid2">
+    <div>
+      <div class="stat">700,000+ <small>photos</small></div>
+      <p class="statlbl" style="margin-bottom:3vh">The size some photographers’ Lightroom Classic catalogs reach</p>
+      <ul>
+        <li>Lightroom loads the whole catalog’s metadata every time it opens</li>
+        <li>As the catalog grows, the <b>whole computer</b> slows down</li>
+        <li>Imports fail and Lightroom crashes</li>
+        <li>It happens when photos need to be turned around in <b>minutes or hours</b></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Even a student catalog <span class="muted" style="font-weight:400">· mine, Nov 2026</span></h3>
+      <div class="stat" style="font-size:clamp(32px,3.4vw,58px)">61,142 <small>photos</small></div>
+      <div class="bars" style="margin-top:3vh">
+        <div class="bar"><span>Previews</span><span class="t"><i style="--w:100%"></i></span><span class="v">19.65 GB</span></div>
+        <div class="bar"><span>Catalog data</span><span class="t"><i style="--w:61%"></i></span><span class="v">11.96 GB</span></div>
+        <div class="bar"><span>Catalog (.lrcat)</span><span class="t"><i style="--w:5.1%"></i></span><span class="v">1.01 GB</span></div>
+        <div class="bar"><span>Helper data</span><span class="t"><i style="--w:1.5%"></i></span><span class="v">0.30 GB</span></div>
+      </div>
+      <p class="statlbl" style="margin-top:2vh">≈ 33 GB of catalog files after one year</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 SOLUTION -->
+<section class="slide" data-time="35" data-notes="My solution is Archive. You pick a folder or a date range, and Lightroom packs those photos' records and previews into a separate archive. Nothing is deleted. Edits, keywords, ratings and collections all stay. The folder stays visible in the panel with an archive icon, and one click attaches it back. Interaction types: mostly instructing (menu commands) and some manipulating (picking folders). Interface: a regular desktop GUI built into Lightroom's existing panels. No new hardware. An external drive is optional.">
+  <div class="kicker"><span class="num">02</span> Proposed solution</div>
+  <h2>Archive what you’re not using. Attach it back any time.</h2>
+  <div class="grid3">
+    <div class="card accent"><div class="ic">🗄</div><h3>Archive</h3><p>Pick a folder or a date range. Lightroom moves its catalog records and previews into an archive and stops loading them at startup.</p></div>
+    <div class="card"><div class="ic">✓</div><h3>Nothing lost</h3><p>Edits, keywords, ratings, flags and collections are kept. Original files don’t move. Archived photos still show up in search.</p></div>
+    <div class="card"><div class="ic">↺</div><h3>Attach</h3><p>Archived folders stay visible with an icon. One click brings them back exactly as they were.</p></div>
+  </div>
+  <div style="margin-top:4vh;display:flex;gap:4vw;flex-wrap:wrap">
+    <div><div class="lbl muted" style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">Interaction types</div><span class="tag">Instructing</span><span class="tag">Manipulating</span></div>
+    <div><div class="lbl muted" style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">Interface type</div><span class="tag">Desktop GUI (WIMP)</span><span class="tag">Built into Lightroom</span></div>
+    <div><div class="lbl muted" style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">Hardware</div><span class="tag dim">None required</span><span class="tag dim">External drive optional</span></div>
+  </div>
+</section>
+
+<!-- 4 ALTERNATIVE -->
+<section class="slide" data-time="35" data-notes="Right now, Adobe's own advice is to split your work into multiple catalogs, like one per year. That works, but you end up managing separate files and you can't search across them. My alternative was to have Lightroom ask which part of the catalog to load every time it starts. I built a quick version of it. It worked, but it felt clunky: one more decision on every launch, and if you need a folder you didn't pick, you have to restart. Archive does it once, and stays out of your way after.">
+  <div class="kicker"><span class="num">03</span> Alternative solutions</div>
+  <h2>What else could solve this?</h2>
+  <div class="grid3">
+    <div class="card">
+      <h3 class="muted">Today · Adobe’s advice</h3>
+      <p style="margin-bottom:1vh"><b>Split into multiple catalogs</b> (e.g. one per year)</p>
+      <ul>
+        <li>You manage separate catalog files</li>
+        <li>No search across catalogs</li>
+        <li>Switching means reopening Lightroom</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 class="muted">My alternative · not chosen</h3>
+      <p style="margin-bottom:1vh"><b>Choose what to load</b> every time Lightroom starts</p>
+      <ul>
+        <li>One more decision on every launch</li>
+        <li>Need a folder you skipped? Restart.</li>
+        <li>Felt clunky and less efficient</li>
+      </ul>
+      <a class="btn" href="index.html?alt" target="_blank" style="display:inline-block;margin-top:1.6vh">Try the alternative ↗</a>
+    </div>
+    <div class="card accent">
+      <h3>Chosen · Archive</h3>
+      <p style="margin-bottom:1vh"><b>Archive once</b>, then forget about it</p>
+      <ul>
+        <li>Everything stays in one catalog</li>
+        <li>Archived folders stay visible and searchable</li>
+        <li>One click to attach, no restart</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 5 PURPOSE + CONTEXT -->
+<section class="slide" data-time="30" data-notes="The system gives users a way to reduce the weight of a Lightroom catalog. The goal and benefit: a faster computer and smaller catalog files. People use it inside Lightroom, when their catalog starts slowing their computer down. Often that's after a busy season, or after an import fails.">
+  <div class="kicker"><span class="num">04</span> Purpose, function and context of use</div>
+  <h2>Lighter catalogs, faster computers</h2>
+  <div class="grid2">
+    <div>
+      <h3>What the system does</h3>
+      <p class="lead" style="max-width:none;margin-bottom:2vh">Gives users a way to <b>reduce the weight</b> of a Lightroom catalog without losing anything.</p>
+      <div class="grid2" style="gap:1.4vw">
+        <div class="card accent"><div class="stat" style="font-size:clamp(28px,2.6vw,44px)">Faster</div><div class="statlbl">launches, imports and exports</div></div>
+        <div class="card accent"><div class="stat" style="font-size:clamp(28px,2.6vw,44px)">Smaller</div><div class="statlbl">catalog and preview files</div></div>
+      </div>
+    </div>
+    <div>
+      <h3>Context of use</h3>
+      <div class="card" style="margin-bottom:1.4vw"><h3>When</h3><p>When the catalog starts slowing the computer down: after a busy season, or after an import fails.</p></div>
+      <div class="card"><h3>Where</h3><p>Inside Lightroom Classic, from the Folders panel they already use. No new app.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 AUDIENCE -->
+<section class="slide" data-time="25" data-notes="Primary users: photographers shooting high volume. Sports, events, weddings, university and media teams. Usually 18 to 45, comfortable with Lightroom, many on laptops. Secondary users: photo editors and team leads who manage shared catalogs, and IT support staff who get the 'my computer is slow' tickets. I'm an IT support tech, so I've seen that side too.">
+  <div class="kicker"><span class="num">05</span> Target audience</div>
+  <h2>Who this is for</h2>
+  <div class="grid2">
+    <div class="card accent">
+      <h3>Primary users</h3>
+      <p>High-volume photographers: sports, events, weddings, university and media teams.</p>
+      <div style="margin-top:1.4vh"><span class="tag">Age ~18–45</span><span class="tag">Daily Lightroom users</span><span class="tag">20k–500k+ photos</span><span class="tag">Often on laptops</span><span class="tag">Students to full-time pros</span></div>
+    </div>
+    <div class="card">
+      <h3>Secondary users</h3>
+      <ul>
+        <li>Photo editors and team leads managing shared catalogs</li>
+        <li>IT support staff handling “my computer is slow” tickets</li>
+        <li>Hobbyists with years of photos</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 7 PERSONA -->
+<section class="slide" data-time="30" data-notes="This is Joe Sony, my persona. He's 23 and works as a photographer, which covers shooting, editing and delivering files. He knows Lightroom inside and out and keeps his files organized, but he isn't a computer person. When the computer slows down he doesn't know why or how to fix it. His quote: 'This makes me want to switch off of Lightroom.' Losing users like Joe is the real risk for Adobe.">
+  <div class="kicker"><span class="num">06</span> User persona</div>
+  <div class="persona">
+    <div class="avatar" style="background-image:url('assets/persona.jpg');aspect-ratio:4/3"></div>
+    <div>
+      <h2 style="margin-bottom:1vh">Joe Sony, 23</h2>
+      <p class="muted" style="margin-bottom:2vh">Photographer: shooting, editing and file delivery</p>
+      <p class="quote">“This makes me want to switch off of Lightroom.”</p>
+      <div class="grid2" style="gap:2.4vw">
+        <div>
+          <h3>Skills</h3>
+          <div class="skills">
+            <div><span>Lightroom</span><i style="--w:100%"></i></div>
+            <div><span>File organization</span><i style="--w:95%"></i></div>
+            <div><span>Learning new tools</span><i style="--w:45%"></i></div>
+            <div><span>Computers</span><i style="--w:35%"></i></div>
+          </div>
+          <p style="margin-top:1.6vh;font-size:clamp(13px,1.05vw,17px)">Personable ★★★★★ · Focused ★★☆☆☆</p>
+        </div>
+        <div>
+          <h3>Goals</h3><ul><li>Deliver photos fast after a job</li><li>Keep every shoot in one place</li></ul>
+          <h3 style="margin-top:1.6vh">Frustrations</h3><ul><li>Slow imports and crashes on deadline</li><li>Doesn’t know how to fix a slow computer</li></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 SCENARIO -->
+<section class="slide" data-time="35" data-notes="Joe gets back from a night game around 11:30 and needs photos out tonight. Lightroom takes forever to open, and then the import fails because his catalog is so big. He restarts and tries again. By the time it works it's almost 3 AM, and he's missed the deadline. With Archive, he archives last season once, and next time the import just works and the photos go out on time.">
+  <div class="kicker"><span class="num">07</span> Scenario</div>
+  <h2>A late night that shouldn’t have been</h2>
+  <div class="story">
+    <div class="frame"><div class="img" data-thumb="9"><span>11:34 PM</span></div><div class="cap"><b>Back from a night game</b>Joe needs the gallery out tonight. The client is waiting.</div></div>
+    <div class="frame"><div class="img ui"><div class="err-dlg"><div class="t">⚠ Import failed</div><div>0 of 642 photos were imported.</div><div class="spin"></div><div class="muted" style="font-size:11px">Lightroom is not responding</div></div><span>11:52 PM</span></div><div class="cap"><b>Slow and failing</b>Lightroom takes minutes to open, then the import fails on his huge catalog.</div></div>
+    <div class="frame"><div class="img ui"><div class="clock">2:47<small>AM</small></div><div class="late">Deadline: 12:30 AM · missed</div><span>2:47 AM</span></div><div class="cap"><b>Up all night</b>Restart, retry, restart. The photos finally go out hours late.</div></div>
+    <div class="frame" style="border-color:#3d5a78"><div class="img" data-thumb="22"><span>With Archive</span></div><div class="cap"><b>Next time</b>He archives last season once. Imports work, and the photos go out on time.</div></div>
+  </div>
+</section>
+
+<!-- 9 PROTOTYPE EVOLUTION -->
+<section class="slide" data-time="30" data-notes="Prototype 1 was static screens: the Branch off / Attach menu and a folder picker. In class testing, people asked for two things: an estimated performance improvement based on the folders you select, and an estimate of the storage you'd save. Both are in the final version, using numbers from my real catalog. I also renamed Branch to Archive, since 'branch' is a developer word, and added right-click and archive-by-date.">
+  <div class="kicker"><span class="num">08</span> Prototype summary</div>
+  <h2>From static screens to a clickable prototype</h2>
+  <div class="evo">
+    <div><img src="assets/proto-1.jpg" alt="Prototype 1: branch option in the folder menu"><p class="muted" style="font-size:13px;margin-top:8px">Prototype 1 · “Branch off / Attach”</p></div>
+    <div class="arrow">→</div>
+    <div>
+      <h3>Added from user testing</h3>
+      <ul class="changes">
+        <li><b>Estimated performance improvement</b> that updates with the folders you select</li>
+        <li><b>Storage saved estimate</b> before you archive</li>
+      </ul>
+      <h3 style="margin-top:2vh">Other changes</h3>
+      <ul class="changes">
+        <li><b>Renamed</b> “Branch off” to <b>“Archive”</b>, which is easier for users to understand</li>
+        <li>Right-click on a folder, or <b>archive by date</b></li>
+        <li>Progress, undo and archive icons, so users always know what happened</li>
+      </ul>
+      <p style="margin-top:2vh"><b>Why this direction:</b> it fits into panels photographers already use, so there’s nothing new to learn.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 LIVE DEMO -->
+<section class="slide" data-time="75" data-notes="Live demo, under about 75 seconds. 1) Point at the Catalog Performance panel: ~34 s launch. 2) Right-click folder 3, then Archive Folder. 3) Point at the estimate and the 'Kept in the archive' list, then click Archive. 4) The folder greys out and the launch time drops. 5) Click it, then Attach Archive. Backup: if the embed misbehaves, press 'Open full screen' or play the screen recording." style="padding-top:5vh;padding-bottom:7vh;justify-content:flex-start">
+  <div class="demo-bar">
+    <div><div class="kicker" style="margin-bottom:6px"><span class="num">09</span> Live demo</div><h2>Try it: right-click a folder</h2></div>
+    <div class="sp"></div>
+    <button class="btn" id="demoReset">Reload demo</button>
+    <a class="btn pri" href="index.html" target="_blank">Open full screen ↗</a>
+  </div>
+  <div class="demo-wrap" id="demoWrap">
+    <iframe id="demo" title="Lightroom Archive prototype" data-src="index.html"></iframe>
+    <div class="printnote" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#aaa;font-size:20px">Live prototype shown in class<span style="font-size:15px;color:#777">Open index.html, or the GitHub Pages link: <span class="fill">add link</span></span></div>
+  </div>
+</section>
+
+<!-- 11 DATA COLLECTION -->
+<section class="slide" data-time="40" data-notes="Exploration questions came first: why people use Lightroom, whether they've thought about switching, how long imports take, whether they get errors, and how big their catalog is. My first evaluation questions asked things like 'did you have issues', and the feedback was to measure something countable instead of opinion. So now I'd count errors, time the tasks, and measure import times and catalog size before and after. For a real test I'd do a lab usability test, then a field study.">
+  <div class="kicker"><span class="num">10</span> Data collection</div>
+  <h2>From opinions to things I can measure</h2>
+  <div class="grid3">
+    <div class="card">
+      <h3>Exploration questions</h3>
+      <ol class="qs">
+        <li>Why do you use Lightroom Classic?</li>
+        <li>Have you considered switching editing software?</li>
+        <li>How long do imports and exports take?</li>
+        <li>Do you get errors while importing?</li>
+        <li>How large is your catalog?</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Evaluation: before → after feedback</h3>
+      <div class="swap"><s>Did you have issues archiving?</s><span>→ <b>Error count</b> and task completion rate</span></div>
+      <div class="swap"><s>Did imports/exports feel faster?</s><span>→ <b>Import and export time</b> in seconds, before and after</span></div>
+      <div class="swap"><s>Was anything confusing?</s><span>→ <b>Time on task</b> and number of wrong clicks</span></div>
+      <div class="swap"><s></s><span>+ <b>Catalog size</b> (GB) and failed imports, before and after</span></div>
+    </div>
+    <div class="card accent">
+      <h3>How I’d test it for real</h3>
+      <p><b>1 · Lab usability test</b> with 5–8 photographers on a copy of their own catalog.</p>
+      <p><b>2 · Field study</b> over 3–4 weeks, logging import times, crashes and catalog size.</p>
+      <p class="muted" style="font-size:clamp(12px,.95vw,15px);margin-top:1vh">Feedback I got: “count errors or find something easier to measure than personal preference.”</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 EVALUATION GOALS -->
+<section class="slide" data-time="25" data-notes="Exploration was figuring out the problem: why people use Lightroom and what's slowing them down. Now it's evaluation: testing this specific design against goals I can actually measure.">
+  <div class="kicker"><span class="num">11</span> Evaluation goals</div>
+  <h2>Evaluating, not exploring</h2>
+  <div class="vs">
+    <div class="card"><h3 class="muted">Exploration</h3><p>Why do people use Lightroom? What slows them down? How big are their catalogs? Open questions to understand the problem.</p></div>
+    <div class="card accent"><h3>Evaluation</h3><p>Does <b>this design</b> meet measurable goals? Counted errors and timed tasks on a working prototype.</p></div>
+  </div>
+  <div class="grid2" style="margin-top:3vh;gap:3vw">
+    <div>
+      <div class="metric"><span class="k">1</span><p><b>Few errors.</b> 2 or fewer errors while archiving a folder</p></div>
+      <div class="metric"><span class="k">2</span><p><b>Quick.</b> Archive or attach a folder in under 30 s</p></div>
+    </div>
+    <div>
+      <div class="metric"><span class="k">3</span><p><b>Faster imports.</b> Import time drops after archiving</p></div>
+      <div class="metric"><span class="k">4</span><p><b>Smaller.</b> Catalog size drops in line with the estimate</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 REFLECTION -->
+<section class="slide" data-time="35" data-notes="What I learned: naming matters. Changing one word, branch to archive, made the whole idea easier to get. And showing the benefit before someone commits makes them much more willing to try something that feels risky. Next steps: test with real photographers, then pitch it on Adobe's feature request forum. [Add your own reflection.]">
+  <div class="kicker"><span class="num">12</span> Closing and reflection</div>
+  <h2>What I’m taking away</h2>
+  <div class="grid3">
+    <div class="card"><h3>What I learned</h3><ul><li>Words matter: “Archive” beat “Branch off”</li><li>Showing the benefit up front builds trust</li><li><span class="fill">Your own lesson</span></li></ul></div>
+    <div class="card"><h3>Next steps</h3><ul><li>Usability test with photographers</li><li>Measure real launch times on several catalogs</li><li>Submit to Adobe’s feature request community</li></ul></div>
+    <div class="card"><h3>How it shaped my thinking</h3><ul><li>Start from the user’s fear (losing work), not the feature</li><li><span class="fill">Your own point</span></li></ul></div>
+  </div>
+</section>
+
+<!-- 14 THANKS -->
+<section class="slide title-slide" data-time="5" data-notes="Thanks. Happy to take questions.">
+  <div class="mosaic" id="mosaic2"></div>
+  <div class="title-inner">
+    <div class="kicker">Thank you</div>
+    <h1>Questions?</h1>
+    <div class="meta"><span>Derek Galperin</span><span>Try the prototype: <span class="fill">GitHub Pages link</span></span></div>
+  </div>
+</section>
+
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="foot">Derek Galperin · EMAT 33310</div>
+<div class="hud"><span class="timer" id="timer" title="Click to start/pause">0:00</span><span id="count"></span><button id="bNotes">Notes (N)</button><button id="bHelp">?</button></div>
+<div class="notes" id="notes"><div class="h"><span>Speaker notes</span><span id="budget"></span></div><div id="notesTxt"></div></div>
+<div class="help" id="help"><div class="box">
+  <div><span class="kbd">→</span><span class="kbd">Space</span>Next</div>
+  <div><span class="kbd">←</span>Previous</div>
+  <div><span class="kbd">N</span>Speaker notes</div>
+  <div><span class="kbd">T</span>Start / pause timer</div>
+  <div><span class="kbd">R</span>Reset timer</div>
+  <div><span class="kbd">F</span>Full screen</div>
+  <div><span class="kbd">Home</span><span class="kbd">End</span>First / last slide</div>
+  <div class="muted" style="font-size:13px;line-height:1.5;margin-top:8px">PDF for the dropbox: File › Print › Save as PDF<br>(turn on “Background graphics”).</div>
+</div></div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+try{ const h=parseInt(location.hash.slice(1)); if(h>0&&h<=slides.length) cur=h-1; }catch(e){}
+
+/* photos from the prototype's thumbs folder */
+const N=31, pic=i=>`thumbs/${String(((i%N)+N)%N+1).padStart(2,'0')}.jpg`;
+['mosaic','mosaic2'].forEach((id,k)=>{ const m=document.getElementById(id); let h=''; for(let i=0;i<32;i++) h+=`<div style="background-image:url('${pic(i*7+k*3)}')"></div>`; m.innerHTML=h; });
+document.querySelectorAll('[data-thumb]').forEach(el=>el.style.backgroundImage=`url('${pic(+el.dataset.thumb-1)}')`);
+
+/* timing budget */
+const total=slides.reduce((s,x)=>s+(+x.dataset.time||0),0);
+const fmt=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+
+function go(i){
+  i=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>{ s.classList.toggle('on',k===i); s.classList.toggle('prev',k<i); });
+  cur=i;
+  document.getElementById('progress').style.width=((i+1)/slides.length*100)+'%';
+  document.getElementById('count').textContent=(i+1)+' / '+slides.length;
+  document.getElementById('notesTxt').textContent=slides[i].dataset.notes||'';
+  const before=slides.slice(0,i).reduce((s,x)=>s+(+x.dataset.time||0),0);
+  document.getElementById('budget').textContent=`~${slides[i].dataset.time||0}s on this slide · should be at ${fmt(before)} · total plan ${fmt(total)}`;
+  history.replaceState(null,'','#'+(i+1));
+  if(slides[i].querySelector('#demo')) loadDemo();
+}
+
+/* demo iframe, scaled to fit */
+function loadDemo(){ const f=document.getElementById('demo'); if(!f.src) f.src=f.dataset.src; fitDemo(); }
+function fitDemo(){
+  const w=document.getElementById('demoWrap'), f=document.getElementById('demo'); if(!w) return;
+  const W=1440, H=Math.round(W*w.clientHeight/w.clientWidth), s=w.clientWidth/W;
+  f.style.width=W+'px'; f.style.height=H+'px'; f.style.transform=`scale(${s})`;
+}
+addEventListener('resize',fitDemo);
+document.getElementById('demoReset').onclick=()=>{ const f=document.getElementById('demo'); f.src=f.dataset.src+'?r='+Date.now(); };
+
+/* timer */
+let t0=null, acc=0, tick=null;
+function render(){ const s=acc+(t0?(Date.now()-t0)/1000:0); const el=document.getElementById('timer'); el.textContent=fmt(Math.floor(s)); el.classList.toggle('over',s>480); }
+function toggleTimer(){ if(t0){ acc+=(Date.now()-t0)/1000; t0=null; clearInterval(tick);} else { t0=Date.now(); tick=setInterval(render,500);} render(); }
+function resetTimer(){ acc=0; t0=null; clearInterval(tick); render(); }
+document.getElementById('timer').onclick=toggleTimer;
+
+const notes=document.getElementById('notes'), help=document.getElementById('help');
+document.getElementById('bNotes').onclick=()=>notes.classList.toggle('on');
+document.getElementById('bHelp').onclick=()=>help.classList.toggle('on');
+help.onclick=()=>help.classList.remove('on');
+
+addEventListener('keydown',e=>{
+  if(e.target.closest && e.target.closest('input,textarea')) return;
+  const k=e.key;
+  if(k==='ArrowRight'||k===' '||k==='PageDown'){ e.preventDefault(); if(!t0&&acc===0&&cur===0) toggleTimer(); go(cur+1); }
+  else if(k==='ArrowLeft'||k==='PageUp'){ e.preventDefault(); go(cur-1); }
+  else if(k==='Home') go(0); else if(k==='End') go(slides.length-1);
+  else if(k==='n'||k==='N') notes.classList.toggle('on');
+  else if(k==='t'||k==='T') toggleTimer();
+  else if(k==='r'||k==='R') resetTimer();
+  else if(k==='f'||k==='F'){ try{ document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); }catch(err){} }
+  else if(k==='?') help.classList.toggle('on');
+  else if(k==='Escape'){ help.classList.remove('on'); notes.classList.remove('on'); }
+});
+/* note: after clicking inside the demo, arrow keys go to the prototype; click outside it to take keys back */
+
+go(cur); render();
+</script>
+</body>
+</html>
