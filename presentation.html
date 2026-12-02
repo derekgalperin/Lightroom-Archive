@@ -131,6 +131,17 @@ ol.qs li{font-size:clamp(13px,1.05vw,17px);margin:.6vh 0}
 .swap:last-child{border:0}
 .swap s{display:block;color:var(--txt3)}
 .swap span{color:var(--txt2)}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:.8vw}
+.tiers div{background:#16202a;border:1px solid #33465a;border-radius:8px;padding:1.2vh .6vw;text-align:center;display:flex;flex-direction:column;gap:2px}
+.tiers b{font-size:clamp(14px,1.25vw,21px);font-weight:500;color:var(--txt)}
+.tiers span{font-size:clamp(11px,.85vw,14px);color:var(--txt2)}
+.tiers i{font-style:normal;font-size:clamp(12px,.95vw,15px);color:var(--accent2);margin-top:.6vh}
+.steps3{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:1.4vw;align-items:center;margin-top:1.4vh}
+.steps3>div:not(.arr){background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:2vh 1.4vw;display:flex;flex-direction:column;gap:.6vh}
+.steps3 .k{width:2.4vw;min-width:26px;height:2.4vw;min-height:26px;border-radius:8px;background:#24313d;color:var(--accent2);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:clamp(12px,.95vw,16px)}
+.steps3 b{font-size:clamp(18px,1.6vw,28px);font-weight:500;color:var(--txt)}
+.steps3 p{margin:0;font-size:clamp(13px,1.05vw,17px)}
+.steps3 .arr{font-size:28px;color:var(--txt3)}
 /* print / PDF export: one slide per landscape page */
 @media print{
   @page{size:13.333in 7.5in;margin:0}
@@ -326,25 +337,18 @@ ol.qs li{font-size:clamp(13px,1.05vw,17px);margin:.6vh 0}
 </section>
 
 <!-- 9 PROTOTYPE EVOLUTION -->
-<section class="slide" data-time="30" data-notes="Prototype 1 was static screens: the Branch off / Attach menu and a folder picker. In class testing, people asked for two things: an estimated performance improvement based on the folders you select, and an estimate of the storage you'd save. Both are in the final version, using numbers from my real catalog. I also renamed Branch to Archive, since 'branch' is a developer word, and added right-click and archive-by-date.">
+<section class="slide" data-time="30" data-notes="Here's what the final prototype does. You right-click a folder, or pick a date range, and choose Archive. Before you commit, it shows how much faster Lightroom should launch and how much storage you'll save. Archived folders stay in the Folders panel with an archive icon, and they still show up in search. One click attaches them back. It also suggests folders you haven't opened in six months. This was the best solution because it lives in panels photographers already use, so there's nothing new to learn.">
   <div class="kicker"><span class="num">08</span> Prototype summary</div>
-  <h2>From static screens to a clickable prototype</h2>
-  <div class="evo">
-    <div><img src="assets/proto-1.jpg" alt="Prototype 1: branch option in the folder menu"><p class="muted" style="font-size:13px;margin-top:8px">Prototype 1 · “Branch off / Attach”</p></div>
-    <div class="arrow">→</div>
+  <h2>What Archive does</h2>
+  <div style="display:grid;grid-template-columns:auto 1fr;gap:3vw;align-items:center">
+    <div><img src="assets/proto-final.jpg" alt="Final prototype: the Archive Photos dialog in Lightroom Classic" style="max-height:60vh;max-width:46vw;border-radius:10px;border:1px solid var(--line);display:block"><p class="muted" style="font-size:13px;margin-top:8px">Final prototype · Archive Photos dialog</p></div>
     <div>
-      <h3>Added from user testing</h3>
-      <ul class="changes">
-        <li><b>Estimated performance improvement</b> that updates with the folders you select</li>
-        <li><b>Storage saved estimate</b> before you archive</li>
-      </ul>
-      <h3 style="margin-top:2vh">Other changes</h3>
-      <ul class="changes">
-        <li><b>Renamed</b> “Branch off” to <b>“Archive”</b>, which is easier for users to understand</li>
-        <li>Right-click on a folder, or <b>archive by date</b></li>
-        <li>Progress, undo and archive icons, so users always know what happened</li>
-      </ul>
-      <p style="margin-top:2vh"><b>Why this direction:</b> it fits into panels photographers already use, so there’s nothing new to learn.</p>
+      <div class="metric"><span class="k">1</span><p><b>Pick what to archive.</b> Right-click a folder, or choose a date range.</p></div>
+      <div class="metric"><span class="k">2</span><p><b>See the payoff first.</b> Estimated launch speed and storage saved, before you commit.</p></div>
+      <div class="metric"><span class="k">3</span><p><b>Nothing disappears.</b> Archived folders stay visible with an icon and still show up in search.</p></div>
+      <div class="metric"><span class="k">4</span><p><b>Attach in one click.</b> Everything comes back exactly as it was.</p></div>
+      <div class="metric"><span class="k">5</span><p><b>Suggestions.</b> Lightroom points out folders you haven’t opened in 6+ months.</p></div>
+      <p style="margin-top:2vh"><b>Why this was the best solution:</b> it lives in panels photographers already use, so there’s nothing new to learn.</p>
     </div>
   </div>
 </section>
@@ -364,9 +368,9 @@ ol.qs li{font-size:clamp(13px,1.05vw,17px);margin:.6vh 0}
 </section>
 
 <!-- 11 DATA COLLECTION -->
-<section class="slide" data-time="40" data-notes="Exploration questions came first: why people use Lightroom, whether they've thought about switching, how long imports take, whether they get errors, and how big their catalog is. My first evaluation questions asked things like 'did you have issues', and the feedback was to measure something countable instead of opinion. So now I'd count errors, time the tasks, and measure import times and catalog size before and after. For a real test I'd do a lab usability test, then a field study.">
+<section class="slide" data-time="40" data-notes="Exploration questions came first: why people use Lightroom, whether they've thought about switching, how long imports take, whether they get errors, and how big their catalog is. For evaluation I'm measuring two things I can count: errors, and import and export time. The test would be a field study, so people use it on their real catalogs. Three tiers, 100,000, 300,000 and 500,000 photos, with five users each, fifteen total. Testing in class also changed the design. People wanted an estimated performance improvement based on the folders selected, and a storage saved estimate, so both are in the final version.">
   <div class="kicker"><span class="num">10</span> Data collection</div>
-  <h2>From opinions to things I can measure</h2>
+  <h2>What I’d collect and how I’d test it</h2>
   <div class="grid3">
     <div class="card">
       <h3>Exploration questions</h3>
@@ -379,39 +383,43 @@ ol.qs li{font-size:clamp(13px,1.05vw,17px);margin:.6vh 0}
       </ol>
     </div>
     <div class="card">
-      <h3>Evaluation: before → after feedback</h3>
-      <div class="swap"><s>Did you have issues archiving?</s><span>→ <b>Error count</b> and task completion rate</span></div>
-      <div class="swap"><s>Did imports/exports feel faster?</s><span>→ <b>Import and export time</b> in seconds, before and after</span></div>
-      <div class="swap"><s>Was anything confusing?</s><span>→ <b>Time on task</b> and number of wrong clicks</span></div>
-      <div class="swap"><s></s><span>+ <b>Catalog size</b> (GB) and failed imports, before and after</span></div>
+      <h3>Evaluation</h3>
+      <div class="metric"><span class="k">1</span><p><b>Error count</b> while archiving and attaching</p></div>
+      <div class="metric"><span class="k">2</span><p><b>Import and export time</b> in seconds, before and after archiving</p></div>
     </div>
     <div class="card accent">
-      <h3>How I’d test it for real</h3>
-      <p><b>1 · Lab usability test</b> with 5–8 photographers on a copy of their own catalog.</p>
-      <p><b>2 · Field study</b> over 3–4 weeks, logging import times, crashes and catalog size.</p>
-      <p class="muted" style="font-size:clamp(12px,.95vw,15px);margin-top:1vh">Feedback I got: “count errors or find something easier to measure than personal preference.”</p>
+      <h3>Field study · 15 users</h3>
+      <p style="margin-bottom:1.4vh">Photographers use it on their own catalogs, in their normal workflow.</p>
+      <div class="tiers">
+        <div><b>100,000+</b><span>photos</span><i>5 users</i></div>
+        <div><b>300,000+</b><span>photos</span><i>5 users</i></div>
+        <div><b>500,000+</b><span>photos</span><i>5 users</i></div>
+      </div>
     </div>
+  </div>
+  <div class="card" style="margin-top:2vh;padding:1.6vh 1.6vw">
+    <h3 style="margin:0 0 1vh">Changed after testing in class</h3>
+    <span class="tag">+ Estimated performance by folders selected</span><span class="tag">+ Storage saved estimate</span><span class="tag dim">“Branch off” renamed “Archive”</span><span class="tag dim">Right-click and archive by date</span><span class="tag dim">Progress, undo and archive icons</span>
   </div>
 </section>
 
 <!-- 12 EVALUATION GOALS -->
-<section class="slide" data-time="25" data-notes="Exploration was figuring out the problem: why people use Lightroom and what's slowing them down. Now it's evaluation: testing this specific design against goals I can actually measure.">
+<section class="slide" data-time="25" data-notes="Exploration was figuring out the problem: why people use Lightroom and what's slowing them down. Now it's evaluation, and my goal is efficiency. In HCI, efficiency means how much time and effort it takes to finish a task. So I'll time each step of the normal workflow, importing, editing and exporting, in minutes, before and after archiving. Success is less time on every step.">
   <div class="kicker"><span class="num">11</span> Evaluation goals</div>
   <h2>Evaluating, not exploring</h2>
   <div class="vs">
     <div class="card"><h3 class="muted">Exploration</h3><p>Why do people use Lightroom? What slows them down? How big are their catalogs? Open questions to understand the problem.</p></div>
-    <div class="card accent"><h3>Evaluation</h3><p>Does <b>this design</b> meet measurable goals? Counted errors and timed tasks on a working prototype.</p></div>
+    <div class="card accent"><h3>Evaluation · Efficiency</h3><p>Does <b>this design</b> cut the time it takes to finish each step of a photographer’s workflow?</p></div>
   </div>
-  <div class="grid2" style="margin-top:3vh;gap:3vw">
-    <div>
-      <div class="metric"><span class="k">1</span><p><b>Few errors.</b> 2 or fewer errors while archiving a folder</p></div>
-      <div class="metric"><span class="k">2</span><p><b>Quick.</b> Archive or attach a folder in under 30 s</p></div>
-    </div>
-    <div>
-      <div class="metric"><span class="k">3</span><p><b>Faster imports.</b> Import time drops after archiving</p></div>
-      <div class="metric"><span class="k">4</span><p><b>Smaller.</b> Catalog size drops in line with the estimate</p></div>
-    </div>
+  <h3 style="margin-top:3.4vh">Goal: less time per step, in minutes, before vs. after archiving</h3>
+  <div class="steps3">
+    <div><span class="k">1</span><b>Import</b><p>Minutes to import a full shoot</p></div>
+    <div class="arr">→</div>
+    <div><span class="k">2</span><b>Edit</b><p>Minutes to cull and edit the set</p></div>
+    <div class="arr">→</div>
+    <div><span class="k">3</span><b>Export</b><p>Minutes to export for delivery</p></div>
   </div>
+  <p class="muted" style="font-size:clamp(12px,.95vw,15px);margin-top:2vh">Efficiency, as usability is defined in ISO 9241-11: the resources (here, time) spent to complete a task.</p>
 </section>
 
 <!-- 13 REFLECTION -->
