@@ -32,3 +32,6 @@ The file sizes come from the real catalog (Nov 13, 2026): `.lrcat` 1.01 GB, `.lr
 
 ## Alternative solution demo
 Open `index.html?alt` to see the idea that wasn't chosen: Lightroom asks which folders to load every time it starts, and you have to restart to reach anything you skipped. The presentation's alternatives slide links to it.
+
+## Fonts
+The presentation uses Montserrat (from Google Fonts). The font files are in `fonts/`, so the deck looks the same offline and on any computer. Keep that folder next to `presentation.html`. Montserrat is free under the SIL Open Font License (`fonts/OFL-LICENSE.txt`).

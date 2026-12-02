@@ -5,11 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Archive: Making Big Lightroom Catalogs Fast Again · EMAT 33310 · Derek Galperin</title>
 <style>
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:300;font-display:swap;src:url('fonts/montserrat-latin-300-normal.woff2') format('woff2')}
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/montserrat-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:500;font-display:swap;src:url('fonts/montserrat-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:600;font-display:swap;src:url('fonts/montserrat-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Montserrat';font-style:italic;font-weight:400;font-display:swap;src:url('fonts/montserrat-latin-400-italic.woff2') format('woff2')}
 :root{
   --bg:#141414; --panel:#1e1e1e; --panel2:#262626; --line:#333;
   --txt:#e8e8e8; --txt2:#a8a8a8; --txt3:#707070;
   --accent:#5b9bd5; --accent2:#8fc0ec; --good:#8cc98c; --warn:#e0b25b;
-  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --font:"Montserrat",-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#000;color:var(--txt);font-family:var(--font);overflow:hidden}
@@ -21,7 +26,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--txt);font-family:var(
 .kicker{font-size:clamp(12px,1.05vw,16px);letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);margin-bottom:1.6vh;display:flex;align-items:center;gap:12px}
 .kicker .num{color:var(--txt3)}
 h1{font-size:clamp(40px,5.6vw,92px);font-weight:300;line-height:1.02;margin:0;letter-spacing:-.02em}
-h2{font-size:clamp(30px,3.4vw,58px);font-weight:300;line-height:1.1;margin:0 0 3.5vh;letter-spacing:-.01em}
+h2{font-size:clamp(28px,3vw,52px);font-weight:300;line-height:1.1;margin:0 0 3.5vh;letter-spacing:-.01em}
 h3{font-size:clamp(16px,1.35vw,22px);font-weight:500;margin:0 0 1vh;color:var(--txt)}
 p,li{font-size:clamp(15px,1.3vw,22px);line-height:1.5;color:var(--txt2)}
 p{margin:0 0 1.4vh}
@@ -111,7 +116,7 @@ b,strong{color:var(--txt);font-weight:500}
 .help .box{background:#1e1e1e;border:1px solid #444;border-radius:12px;padding:24px 28px;min-width:360px;font-size:15px;color:#ccc;line-height:2}
 .kbd{display:inline-block;min-width:26px;text-align:center;background:#2a2a2a;border:1px solid #555;border-radius:5px;padding:0 6px;margin-right:10px;font-size:13px;line-height:22px}
 
-.skills div{display:grid;grid-template-columns:9vw 1fr;align-items:center;gap:.8vw;margin:.9vh 0;font-size:clamp(12px,1vw,16px);color:var(--txt2)}
+.skills div{display:grid;grid-template-columns:11.5vw 1fr;align-items:center;gap:.8vw;margin:.9vh 0;font-size:clamp(12px,1vw,16px);color:var(--txt2)}
 .skills i{display:block;height:1.2vh;min-height:8px;border-radius:4px;background:linear-gradient(90deg,var(--accent) var(--w),#2a2a2a var(--w))}
 .frame .img.ui{background:#1a1a1a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .err-dlg{background:#ececec;color:#222;border-radius:8px;padding:10px 14px;font-size:12px;width:78%;box-shadow:0 8px 20px rgba(0,0,0,.5);line-height:1.5}
@@ -156,7 +161,7 @@ ol.qs li{font-size:clamp(13px,1.05vw,17px);margin:.6vh 0}
 <!-- 2 PROBLEM -->
 <section class="slide" data-time="40" data-notes="Lightroom Classic keeps every photo you've ever imported in one catalog, and it loads that catalog's metadata every time it opens. Catalogs get huge. Some photographers have over 700,000 photos. Loading all of that slows the whole computer down, and it can crash Lightroom at the worst moment: right after a game or event, when photos have to go out in minutes or hours. Even my student catalog is 61,000 photos and about 33 GB.">
   <div class="kicker"><span class="num">01</span> The problem</div>
-  <h2>Big catalogs slow everything down, right when it matters most</h2>
+  <h2>Big catalogs slow everything down,<br>right when it matters most</h2>
   <div class="grid2">
     <div>
       <div class="stat">700,000+ <small>photos</small></div>
@@ -183,18 +188,21 @@ ol.qs li{font-size:clamp(13px,1.05vw,17px);margin:.6vh 0}
 </section>
 
 <!-- 3 SOLUTION -->
-<section class="slide" data-time="35" data-notes="My solution is Archive. You pick a folder or a date range, and Lightroom packs those photos' records and previews into a separate archive. Nothing is deleted. Edits, keywords, ratings and collections all stay. The folder stays visible in the panel with an archive icon, and one click attaches it back. Interaction types: mostly instructing (menu commands) and some manipulating (picking folders). Interface: a regular desktop GUI built into Lightroom's existing panels. No new hardware. An external drive is optional.">
+<section class="slide" data-time="35" data-notes="My solution is Archive. You pick a folder or a date range, and Lightroom packs those photos' records and previews into a separate archive. Nothing is lost. Edits, keywords, ratings and collections all stay. The folder stays visible with an archive icon, and one click attaches it back. This is my paper sketch of the flow. Interaction types: mostly instructing (menu commands) and some manipulating (picking folders). The interface is a GUI built into Lightroom's existing panels. Hardware: just the computer or laptop you already edit on. An external drive is optional.">
   <div class="kicker"><span class="num">02</span> Proposed solution</div>
-  <h2>Archive what you’re not using. Attach it back any time.</h2>
-  <div class="grid3">
-    <div class="card accent"><div class="ic">🗄</div><h3>Archive</h3><p>Pick a folder or a date range. Lightroom moves its catalog records and previews into an archive and stops loading them at startup.</p></div>
-    <div class="card"><div class="ic">✓</div><h3>Nothing lost</h3><p>Edits, keywords, ratings, flags and collections are kept. Original files don’t move. Archived photos still show up in search.</p></div>
-    <div class="card"><div class="ic">↺</div><h3>Attach</h3><p>Archived folders stay visible with an icon. One click brings them back exactly as they were.</p></div>
+  <h2 style="margin-bottom:2.4vh">Archive what you’re not using. Attach it back any time.</h2>
+  <div class="grid3" style="gap:1.6vw">
+    <div class="card accent" style="padding:1.6vh 1.4vw"><h3>🗄&nbsp; Archive</h3><p style="margin:0">Pick a folder or date range. Lightroom stops loading it at startup.</p></div>
+    <div class="card" style="padding:1.6vh 1.4vw"><h3>✓&nbsp; Nothing lost</h3><p style="margin:0">Edits, keywords, ratings and collections are kept. Still searchable.</p></div>
+    <div class="card" style="padding:1.6vh 1.4vw"><h3>↺&nbsp; Attach</h3><p style="margin:0">Archived folders stay visible. One click brings them back.</p></div>
   </div>
-  <div style="margin-top:4vh;display:flex;gap:4vw;flex-wrap:wrap">
-    <div><div class="lbl muted" style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">Interaction types</div><span class="tag">Instructing</span><span class="tag">Manipulating</span></div>
-    <div><div class="lbl muted" style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">Interface type</div><span class="tag">Desktop GUI (WIMP)</span><span class="tag">Built into Lightroom</span></div>
-    <div><div class="lbl muted" style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">Hardware</div><span class="tag dim">None required</span><span class="tag dim">External drive optional</span></div>
+  <div style="display:grid;grid-template-columns:auto 1fr;gap:3vw;align-items:center;margin-top:3vh">
+    <div><img src="assets/sketch.jpg" alt="Paper sketch of the archive flow" style="max-height:46vh;max-width:50vw;border-radius:8px;display:block;border:1px solid var(--line)"><p class="muted" style="font-size:13px;margin-top:8px">Paper sketch of the flow</p></div>
+    <div style="display:flex;flex-direction:column;gap:3vh">
+      <div><div class="muted" style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">Interaction types</div><span class="tag">Instructing</span><span class="tag">Manipulating</span></div>
+      <div><div class="muted" style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">Interface type</div><span class="tag">GUI</span></div>
+      <div><div class="muted" style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">Hardware</div><span class="tag">Computer or laptop</span><span class="tag dim">External drive (optional)</span></div>
+    </div>
   </div>
 </section>
 
@@ -256,14 +264,14 @@ ol.qs li{font-size:clamp(13px,1.05vw,17px);margin:.6vh 0}
 </section>
 
 <!-- 6 AUDIENCE -->
-<section class="slide" data-time="25" data-notes="Primary users: photographers shooting high volume. Sports, events, weddings, university and media teams. Usually 18 to 45, comfortable with Lightroom, many on laptops. Secondary users: photo editors and team leads who manage shared catalogs, and IT support staff who get the 'my computer is slow' tickets. I'm an IT support tech, so I've seen that side too.">
+<section class="slide" data-time="25" data-notes="Primary users: photographers shooting high volume. Sports, events, weddings, university and media teams. Usually 18 to 65, comfortable with Lightroom, many on laptops. Secondary users: photo editors and team leads who manage shared catalogs, and IT support staff who get the 'my computer is slow' tickets. I'm an IT support tech, so I've seen that side too.">
   <div class="kicker"><span class="num">05</span> Target audience</div>
   <h2>Who this is for</h2>
   <div class="grid2">
     <div class="card accent">
       <h3>Primary users</h3>
       <p>High-volume photographers: sports, events, weddings, university and media teams.</p>
-      <div style="margin-top:1.4vh"><span class="tag">Age ~18–45</span><span class="tag">Daily Lightroom users</span><span class="tag">20k–500k+ photos</span><span class="tag">Often on laptops</span><span class="tag">Students to full-time pros</span></div>
+      <div style="margin-top:1.4vh"><span class="tag">Age ~18–65</span><span class="tag">Daily Lightroom users</span><span class="tag">20k–500k+ photos</span><span class="tag">Often on laptops</span><span class="tag">Students to full-time pros</span></div>
     </div>
     <div class="card">
       <h3>Secondary users</h3>
@@ -277,12 +285,12 @@ ol.qs li{font-size:clamp(13px,1.05vw,17px);margin:.6vh 0}
 </section>
 
 <!-- 7 PERSONA -->
-<section class="slide" data-time="30" data-notes="This is Joe Sony, my persona. He's 23 and works as a photographer, which covers shooting, editing and delivering files. He knows Lightroom inside and out and keeps his files organized, but he isn't a computer person. When the computer slows down he doesn't know why or how to fix it. His quote: 'This makes me want to switch off of Lightroom.' Losing users like Joe is the real risk for Adobe.">
+<section class="slide" data-time="30" data-notes="This is Robert Nikon, my persona. He's 50 and works as a photographer, which covers shooting, editing and delivering files. He knows Lightroom inside and out and keeps his files organized, but he isn't a computer person. When the computer slows down he doesn't know why or how to fix it. His quote: 'This makes me want to switch off of Lightroom.' Losing users like Robert is the real risk for Adobe.">
   <div class="kicker"><span class="num">06</span> User persona</div>
   <div class="persona">
     <div class="avatar" style="background-image:url('assets/persona.jpg');aspect-ratio:4/3"></div>
     <div>
-      <h2 style="margin-bottom:1vh">Joe Sony, 23</h2>
+      <h2 style="margin-bottom:1vh">Robert Nikon, 50</h2>
       <p class="muted" style="margin-bottom:2vh">Photographer: shooting, editing and file delivery</p>
       <p class="quote">“This makes me want to switch off of Lightroom.”</p>
       <div class="grid2" style="gap:2.4vw">
@@ -306,11 +314,11 @@ ol.qs li{font-size:clamp(13px,1.05vw,17px);margin:.6vh 0}
 </section>
 
 <!-- 8 SCENARIO -->
-<section class="slide" data-time="35" data-notes="Joe gets back from a night game around 11:30 and needs photos out tonight. Lightroom takes forever to open, and then the import fails because his catalog is so big. He restarts and tries again. By the time it works it's almost 3 AM, and he's missed the deadline. With Archive, he archives last season once, and next time the import just works and the photos go out on time.">
+<section class="slide" data-time="35" data-notes="Robert gets back from a night game around 11:30 and needs photos out tonight. Lightroom takes forever to open, and then the import fails because his catalog is so big. He restarts and tries again. By the time it works it's almost 3 AM, and he's missed the deadline. With Archive, he archives last season once, and next time the import just works and the photos go out on time.">
   <div class="kicker"><span class="num">07</span> Scenario</div>
   <h2>A late night that shouldn’t have been</h2>
   <div class="story">
-    <div class="frame"><div class="img" data-thumb="9"><span>11:34 PM</span></div><div class="cap"><b>Back from a night game</b>Joe needs the gallery out tonight. The client is waiting.</div></div>
+    <div class="frame"><div class="img" data-thumb="9"><span>11:34 PM</span></div><div class="cap"><b>Back from a night game</b>Robert needs the gallery out tonight. The client is waiting.</div></div>
     <div class="frame"><div class="img ui"><div class="err-dlg"><div class="t">⚠ Import failed</div><div>0 of 642 photos were imported.</div><div class="spin"></div><div class="muted" style="font-size:11px">Lightroom is not responding</div></div><span>11:52 PM</span></div><div class="cap"><b>Slow and failing</b>Lightroom takes minutes to open, then the import fails on his huge catalog.</div></div>
     <div class="frame"><div class="img ui"><div class="clock">2:47<small>AM</small></div><div class="late">Deadline: 12:30 AM · missed</div><span>2:47 AM</span></div><div class="cap"><b>Up all night</b>Restart, retry, restart. The photos finally go out hours late.</div></div>
     <div class="frame" style="border-color:#3d5a78"><div class="img" data-thumb="22"><span>With Archive</span></div><div class="cap"><b>Next time</b>He archives last season once. Imports work, and the photos go out on time.</div></div>
